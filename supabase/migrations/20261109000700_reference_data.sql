@@ -3,6 +3,7 @@
 insert into public.review_tags (slug, label_th, label_en, tag_group, sort_order) values
     ('study_friendly',      'เหมาะกับอ่านหนังสือ', 'Study-friendly',      'activity',    10),
     ('work_friendly',       'เหมาะกับทำงาน',      'Work-friendly',       'activity',    20),
+    ('pet_friendly',        'เหมาะกับพาสัตว์เลี้ยง', 'Pet-friendly',       'activity',    25),
     ('quiet',               'เงียบสงบ',           'Quiet',               'environment', 30),
     ('lively',              'บรรยากาศคึกคัก',      'Lively atmosphere',   'environment', 40),
     ('good_lighting',       'แสงดี',              'Good lighting',       'environment', 50),

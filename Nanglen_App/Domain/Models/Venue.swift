@@ -186,7 +186,7 @@ nonisolated struct VenueFilter: Hashable, Sendable {
 
     static let `default` = VenueFilter()
     /// Tags offered as filters (positive "good for" impressions; "expensive" is not a filter).
-    static let goodForTags = ["study_friendly", "work_friendly", "quiet", "good_wifi", "power_outlets",
+    static let goodForTags = ["study_friendly", "work_friendly", "pet_friendly", "quiet", "good_wifi", "power_outlets",
                               "comfortable_seating", "good_lighting", "good_value", "lively"]
 
     var isDistanceDefault: Bool { abs(distanceMeters - defaultDistanceMeters) < 1 }

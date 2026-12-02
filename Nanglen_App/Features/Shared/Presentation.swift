@@ -50,6 +50,7 @@ extension ReviewTag {
         switch slug {
         case "study_friendly": "book.fill"
         case "work_friendly": "laptopcomputer"
+        case "pet_friendly": "pawprint.fill"
         case "quiet": "speaker.slash.fill"
         case "lively": "music.note"
         case "good_lighting": "sun.max.fill"

@@ -17,7 +17,7 @@ select is(private.setting_numeric('filter_max_tags'), (select count(*)::numeric 
 set local role anon;
 select is(((public.get_public_config())->>'filter_max_tags')::numeric, (select count(*)::numeric from public.review_tags where is_active),
           'Config sends the facility filter limit');
-select lives_ok($$ select * from public.search_venues(p_tags => array['study_friendly', 'work_friendly', 'quiet', 'good_wifi',
+select lives_ok($$ select * from public.search_venues(p_tags => array['study_friendly', 'work_friendly', 'pet_friendly', 'quiet', 'good_wifi',
                                                                     'power_outlets', 'comfortable_seating', 'good_lighting',
                                                                     'good_value', 'lively']) $$,
                 'Searching with every "Good for" tag is allowed');
