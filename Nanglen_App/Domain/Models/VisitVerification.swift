@@ -1,7 +1,7 @@
 import Foundation
 
 nonisolated struct VerificationPolicy: Hashable, Sendable {
-    var radiusMeters: Double = 100
+    var radiusMeters: Double = 500
     var maxHorizontalAccuracy: Double = 50
     var maxLocationAge: TimeInterval = 60
 

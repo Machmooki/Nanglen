@@ -127,7 +127,7 @@ struct BackendRulesTests {
             let challenge = try await backend.issueVisitChallenge(venueID: Fixtures.cafeID)
             return try await backend.verifyVisit(challengeID: challenge.id, reading: reading).status
         }
-        #expect(try await attempt(Fixtures.reading(Fixtures.north(of: Fixtures.cafe, meters: 150))) == .tooFar)
+        #expect(try await attempt(Fixtures.reading(Fixtures.north(of: Fixtures.cafe, meters: 700))) == .tooFar)
         #expect(try await attempt(Fixtures.reading(accuracy: 80)) == .inaccurate)
         #expect(try await attempt(Fixtures.reading(age: 120)) == .stale)
         #expect(try await attempt(Fixtures.reading(accuracy: -1)) == .invalid)

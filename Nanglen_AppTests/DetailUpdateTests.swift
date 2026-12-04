@@ -231,7 +231,7 @@ struct FacilityFilterTests {
         let viewModel = FilterViewModel(filter: VenueFilter(limits: merged.filter), limits: merged.filter)
         viewModel.setTags(Set(VenueFilter.goodForTags))
         #expect(viewModel.filter.tags.count == 4)
-        let catalog = AppConfiguration.standard.merged(with: RemoteConfigValues(filterMaxTags: 10))
+        let catalog = AppConfiguration.standard.merged(with: RemoteConfigValues(filterMaxTags: VenueFilter.goodForTags.count))
         #expect(catalog.filter.tagSelectionLimit == nil, "server value = whole catalog means unlimited")
     }
 

@@ -25,6 +25,7 @@ nonisolated struct ReviewTag: Hashable, Sendable, Codable, Identifiable {
         ReviewTag(slug: "study_friendly", labelTH: "เหมาะกับอ่านหนังสือ", labelEN: "Study-friendly", group: "activity", sortOrder: 10),
         ReviewTag(slug: "work_friendly", labelTH: "เหมาะกับทำงาน", labelEN: "Work-friendly", group: "activity", sortOrder: 20),
         ReviewTag(slug: "pet_friendly", labelTH: "เหมาะกับพาสัตว์เลี้ยง", labelEN: "Pet-friendly", group: "activity", sortOrder: 25),
+        ReviewTag(slug: "board_game", labelTH: "มีบอร์ดเกม", labelEN: "Board games", group: "activity", sortOrder: 27),
         ReviewTag(slug: "quiet", labelTH: "เงียบสงบ", labelEN: "Quiet", group: "environment", sortOrder: 30),
         ReviewTag(slug: "lively", labelTH: "บรรยากาศคึกคัก", labelEN: "Lively atmosphere", group: "environment", sortOrder: 40),
         ReviewTag(slug: "good_lighting", labelTH: "แสงดี", labelEN: "Good lighting", group: "environment", sortOrder: 50),

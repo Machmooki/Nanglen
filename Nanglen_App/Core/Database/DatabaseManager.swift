@@ -41,3 +41,4 @@ nonisolated final class DatabaseManager: Sendable {
         }
     }
 }
+

@@ -59,7 +59,7 @@ struct VisitVerificationServiceTests {
         let clock = TestClock()
         let backend = makeBackend(clock: clock)
         try await registerUser(backend)
-        let far = LocationReading(point: Fixtures.north(of: Fixtures.cafe, meters: 400), horizontalAccuracy: 5, timestamp: clock.now)
+        let far = LocationReading(point: Fixtures.north(of: Fixtures.cafe, meters: 700), horizontalAccuracy: 5, timestamp: clock.now)
         let result = await service(backend: backend, location: MockLocation(readings: [.success(far)]), clock: clock).verify(venue: venue) { _ in }
         if case .tooFar = result {} else { Issue.record("expected tooFar, got \(result)") }
     }

@@ -68,7 +68,7 @@ struct ReadingEvaluatorTests {
     }
 
     @Test func tooFarOutsideRadius() {
-        let reading = Fixtures.reading(Fixtures.north(of: Fixtures.cafe, meters: 150))
+        let reading = Fixtures.reading(Fixtures.north(of: Fixtures.cafe, meters: 700))
         guard case .tooFar = VisitReadingEvaluator.evaluate(reading, venue: Fixtures.cafe, policy: policy, now: Fixtures.now) else {
             Issue.record("expected tooFar")
             return
