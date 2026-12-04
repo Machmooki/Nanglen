@@ -1,7 +1,5 @@
 import Foundation
 
-/// All user-facing strings. English is the development language; keys are the English source text so the
-/// String Catalog can add translations later.
 enum L10n {
     enum Common {
         static var ok: String { String(localized: "OK") }

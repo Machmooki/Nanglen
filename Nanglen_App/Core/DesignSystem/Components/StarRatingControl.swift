@@ -1,20 +1,12 @@
 import UIKit
 
-/// Star input. Review composer: whole stars 1–5. Filter: optional half stars (`step = 0.5`, tap the left half of a star)
-/// and `allowsClearing` (tap the current value again to go back to 0 = "any").
-/// Adjustable with VoiceOver (swipe up/down) and labelled per Product Rules.
 final class StarRatingControl: UIControl {
-    /// Smallest selectable change: 1 = whole stars, 0.5 = half stars.
     var step: Double = 1 { didSet { render() } }
-    /// Tapping the selected value again clears it to 0.
     var allowsClearing = false
-    /// Caption and accessibility value for a rating; `nil` uses the review composer wording.
     var captionProvider: ((Double) -> String)? { didSet { render() } }
-    /// Hides the caption under the stars (when the screen shows the value elsewhere).
     var showsCaption = true { didSet { captionLabel.isHidden = !showsCaption } }
 
     private(set) var rating: Double = 0
-    /// Whole-star value (review composer).
     var value: Int { Int(rating.rounded()) }
 
     private var starViews: [UIImageView] = []
@@ -53,7 +45,6 @@ final class StarRatingControl: UIControl {
         container.axis = .vertical
         container.spacing = AppSpacing.xs
         container.translatesAutoresizingMaskIntoConstraints = false
-        // Touches go to the control itself (tracking below), not to the stars.
         container.isUserInteractionEnabled = false
         addSubview(container)
         NSLayoutConstraint.activate([
@@ -131,7 +122,6 @@ final class StarRatingControl: UIControl {
     override func accessibilityDecrement() { setRating(rating - step, notify: true) }
 }
 
-/// Small read-only star row ("★★★★☆").
 enum StarText {
     static func stars(_ rating: Int) -> String {
         String(repeating: "★", count: max(0, min(5, rating))) + String(repeating: "☆", count: max(0, 5 - rating))

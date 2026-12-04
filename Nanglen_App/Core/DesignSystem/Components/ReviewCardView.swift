@@ -1,9 +1,7 @@
 import UIKit
 
-/// One published review (current revision). Shows the reviewer's display name only.
 final class ReviewCardView: UIView {
     var onReport: (() -> Void)?
-    /// All photo URLs of the review and the tapped index (opens the full-screen viewer).
     var onPhotoTap: (([URL], Int) -> Void)?
 
     private let authorLabel = UILabel()
@@ -112,7 +110,6 @@ final class ReviewCardView: UIView {
 extension ReviewCardView {
     static let thumbnailSize: CGFloat = 84
 
-    /// Every photo of the review (server limit, currently 5) as a horizontally scrolling row of thumbnails.
     private func configurePhotos(_ urls: [URL]) {
         photoURLs = urls
         let thumbnails: [UIView] = urls.enumerated().map { index, url in
@@ -145,7 +142,6 @@ extension ReviewCardView {
     }
 }
 
-/// Minimal async image view for signed URLs (Storage) or local demo files. No third-party loader.
 final class RemoteImageView: UIImageView {
     private var task: Task<Void, Never>?
     private static let cache = NSCache<NSURL, UIImage>()
@@ -177,8 +173,6 @@ final class RemoteImageView: UIImageView {
         backgroundColor = AppColors.fill
     }
 
-    /// - Parameter maxPixelSize: decode size cap in pixels; defaults to the view's current size.
-    ///   Pass one when the view isn't laid out yet (e.g. a cell or page that was just created).
     func load(_ url: URL?, maxPixelSize: CGFloat? = nil) {
         task?.cancel()
         image = nil
@@ -187,7 +181,6 @@ final class RemoteImageView: UIImageView {
             image = cached
             return
         }
-        // Read and decode off the main thread; a decoded image draws without a hitch while scrolling.
         let target = maxPixelSize ?? max(bounds.width, bounds.height, 120) * max(traitCollection.displayScale, 1)
         task = Task { [weak self] in
             let image = await Self.decodedImage(at: url, maxPixelSize: target)
@@ -197,7 +190,6 @@ final class RemoteImageView: UIImageView {
         }
     }
 
-    /// `@concurrent` keeps this off the main actor (the project uses approachable concurrency).
     @concurrent
     private nonisolated static func decodedImage(at url: URL, maxPixelSize: CGFloat) async -> UIImage? {
         let data: Data?

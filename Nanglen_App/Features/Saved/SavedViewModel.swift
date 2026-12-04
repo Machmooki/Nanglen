@@ -1,7 +1,5 @@
 import Foundation
 
-/// Saved venues. Guests save against their anonymous account; Registered users sync across devices.
-/// Offline, the cached list is shown with a stale label (no fake successful writes).
 final class SavedViewModel {
     struct State: Equatable {
         var items: [VenueCardItem] = []

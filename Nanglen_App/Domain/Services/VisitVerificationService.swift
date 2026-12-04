@@ -1,6 +1,5 @@
 import Foundation
 
-/// UI-facing states of the location-verified visit flow.
 nonisolated enum VerificationState: Hashable, Sendable {
     case idle
     case requestingPermission
@@ -28,14 +27,10 @@ nonisolated enum VerificationState: Hashable, Sendable {
     }
 }
 
-/// Orchestrates: permission (asked only now) → one-time server challenge → fresh Core Location
-/// reading → server verification. The client never decides "verified"; it only relays the
-/// server's one-time verification id. GPS data is a best-effort signal and can be spoofed.
 final class VisitVerificationService {
     private let reviews: ReviewRepository
     private let location: LocationProviding
     private let clock: () -> Date
-    /// Extra readings requested while GPS warms up indoors.
     private let maxReadingAttempts: Int
 
     init(reviews: ReviewRepository, location: LocationProviding, clock: @escaping () -> Date = { Date() }, maxReadingAttempts: Int = 3) {
@@ -46,7 +41,6 @@ final class VisitVerificationService {
     }
 
     func verify(venue: VenueSummary, onChange: (VerificationState) -> Void) async -> VerificationState {
-        // 1. Permission — requested at this moment, never at launch.
         if location.authorization == .notDetermined {
             onChange(.requestingPermission)
             _ = await location.requestAuthorization()
@@ -56,7 +50,6 @@ final class VisitVerificationService {
         default: break
         }
 
-        // 2. One-time challenge bound to (user, venue).
         onChange(.checkingLocation)
         let challenge: VisitChallenge
         do {
@@ -67,7 +60,6 @@ final class VisitVerificationService {
             return finish(.failed(Self.message(for: error)), onChange)
         }
 
-        // 3. Fresh reading taken after the challenge was issued; retry while accuracy improves.
         var best: LocationReading?
         for attempt in 0..<maxReadingAttempts {
             do {
@@ -86,7 +78,6 @@ final class VisitVerificationService {
         }
         guard let reading = best else { return finish(.unavailable, onChange) }
 
-        // 4. Server decides. The challenge is consumed by this single attempt.
         onChange(.verifying)
         do {
             let result = try await reviews.verify(challengeID: challenge.id, reading: reading)

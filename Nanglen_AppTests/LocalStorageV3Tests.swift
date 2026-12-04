@@ -35,8 +35,6 @@ private func columns(_ table: String, in writer: any DatabaseWriter) throws -> S
 
 @MainActor
 struct V3MigrationTests {
-    /// A v2 database with legacy v1 rows, cached cards, drafts and the server config migrates to v3:
-    /// legacy tables gone, config moved to `app_kv` byte for byte, ownerless drafts dropped, new tables created.
     @Test func v2DatabaseWithDataMigratesToV3() throws {
         let path = temporaryPath("nanglen-v2")
         defer { try? FileManager.default.removeItem(atPath: path) }
@@ -67,7 +65,6 @@ struct V3MigrationTests {
         }
         #expect(tables.isSuperset(of: ["cached_venues", "cached_venue_details", "cached_favorites", "local_drafts", "app_kv", "pending_uploads"]))
 
-        // Config moved intact and is what the app reads at launch.
         let moved = try queue.read { try Data.fetchOne($0, sql: "SELECT value FROM app_kv WHERE key = ?", arguments: [V3ProductionHardening.remoteConfigKey]) }
         #expect(moved == configData)
         #expect(LocalCache(database: manager).cachedRemoteConfig() == config)
@@ -83,7 +80,6 @@ struct V3MigrationTests {
         let indexes = try queue.read { try String.fetchAll($0, sql: "SELECT name FROM sqlite_master WHERE type = 'index'") }
         #expect(indexes.contains("idx_cached_venues_last_accessed_at"))
         #expect(indexes.contains("idx_pending_uploads_next_attempt_at"))
-        // Integrity: no dangling foreign keys after the drops.
         #expect(try queue.read { try Row.fetchAll($0, sql: "PRAGMA foreign_key_check") }.isEmpty)
     }
 
@@ -129,7 +125,7 @@ struct PayloadVersionTests {
         let cache = LocalCache(database: database)
         try await cache.storeVenues([Fixtures.summary(id: Fixtures.cafeID, average: nil, count: 0)], at: Fixtures.now)
         try await database.writer.write { db in
-            try db.execute(sql: "UPDATE cached_venues SET payload = x'7b7d'") // "{}": right version, wrong shape
+            try db.execute(sql: "UPDATE cached_venues SET payload = x'7b7d'")
         }
         let read = try await cache.cachedVenues(near: Fixtures.cafe, radiusMeters: 1_000, category: nil, text: nil, notOlderThan: .distantPast)
         #expect(read.isEmpty)
@@ -202,7 +198,6 @@ struct PruneTests {
         for (index, venue) in venues.enumerated() {
             try await cache.storeVenues([venue], at: Fixtures.now.addingTimeInterval(Double(index)))
         }
-        // The two oldest-stored cards are read recently, so LRU keeps them over newer but unread ones.
         _ = try await cache.cachedVenues(ids: [venues[0].id, venues[1].id], accessedAt: Fixtures.now.addingTimeInterval(100))
         try await cache.prune(now: Fixtures.now.addingTimeInterval(200), maxAge: 86_400, maxVenues: 3, maxDetails: 10)
         let left = Set(try await cache.cachedVenues(ids: venues.map(\.id)).keys)
@@ -251,7 +246,6 @@ struct UserScopedDataTests {
         #expect(try await cache.draft(ReviewDraft.self, key: "review", userID: userA)?.rating == 3)
         #expect(try await cache.draft(ReviewDraft.self, key: "review", userID: userB) == nil)
 
-        // Same key for B doesn't overwrite A.
         draft.rating = 1
         try await cache.saveDraft(draft, key: "review", userID: userB)
         #expect(try await cache.draft(ReviewDraft.self, key: "review", userID: userA)?.rating == 3)
@@ -307,7 +301,6 @@ struct UserScopedDataTests {
         #expect(try await cache.cachedFavoriteIDs(userID: userA).isEmpty)
         #expect(try await store.all(userID: userA).isEmpty)
         #expect(!store.fileExists(queued), "the queued photo file is deleted too")
-        // Shared, non-personal data stays.
         #expect(try count("cached_venues", in: database.writer) == 1)
         #expect(try count("cached_venue_details", in: database.writer) == 1)
         #expect(try count("app_kv", in: database.writer) == 1)
@@ -316,7 +309,6 @@ struct UserScopedDataTests {
 
 // MARK: - Venue detail offline
 
-/// Returns one detail full of per-user state, or fails like an offline device.
 @MainActor
 final class DetailStubRemote: VenueRemote {
     var offline = false
@@ -343,7 +335,6 @@ final class DetailStubRemote: VenueRemote {
     func logEvent(_ name: String, venueID: UUID?) async {}
 }
 
-/// Favorite ids for `FavoriteRepository` without a backend.
 @MainActor
 final class StubFavorites: FavoriteRemote {
     var ids: [UUID]
@@ -364,7 +355,6 @@ struct VenueDetailOfflineTests {
         #expect(live.source == .live)
         #expect(live.detail.myReview != nil)
 
-        // Nothing personal is ever written to disk.
         let raw = try #require(try await database.writer.read { try Data.fetchOne($0, sql: "SELECT payload FROM cached_venue_details") })
         let json = String(decoding: raw, as: UTF8.self)
         #expect(!json.contains("mine"))
@@ -434,7 +424,6 @@ struct VenueDetailOfflineTests {
 
 // MARK: - Pending uploads
 
-/// Upload remote whose next answers are scripted (nil = success).
 @MainActor
 final class ScriptedUploads: ReviewRemote, SubmissionRemote {
     var results: [Error?]
@@ -541,7 +530,6 @@ struct PendingUploadTests {
         #expect(stored.nextAttemptAt == h.clock.now.addingTimeInterval(30))
         #expect(stored.lastError != nil)
 
-        // Not due yet: nothing is sent.
         #expect(await h.service.run() == PendingUploadService.RunSummary())
         h.clock.advance(30)
         #expect(await h.service.run().retrying == 1)

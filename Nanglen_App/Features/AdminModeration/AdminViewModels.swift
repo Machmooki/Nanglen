@@ -1,6 +1,5 @@
 import Foundation
 
-/// Admin queue. Visible only for server-authorized Admins; every action is re-authorized server-side.
 final class AdminQueueViewModel {
     enum Tab: Int, CaseIterable { case submissions, flagged }
 

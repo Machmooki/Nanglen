@@ -1,7 +1,5 @@
 import Foundation
 
-/// Locale-aware formatting that follows the app's language (English by default),
-/// not the device region, so numbers and words never mix languages.
 enum Formatters {
     static var appLocale: Locale {
         Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")

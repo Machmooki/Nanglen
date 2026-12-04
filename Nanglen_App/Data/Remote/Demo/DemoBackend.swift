@@ -1,15 +1,8 @@
 import Foundation
 import os
 
-/// In-process implementation of the Nanglen backend contract for development, demos and tests.
-///
-/// It enforces the same rules as the SQL functions (registered-only contributions, one-time
-/// expiring challenges, server-side distance/accuracy/age checks, one current review per user and
-/// venue with revisions, Admin-only approval with an audit trail). It is **not** a server: data
-/// lives in a JSON file on this device and the UI labels the mode "Demo". Email codes are a fixed
-/// demo value shown in the UI; no email is sent.
 final class DemoBackend: NanglenBackend {
-    // MARK: Stored state (Codable, persisted as JSON)
+    // MARK: Stored state
 
     nonisolated struct User: Codable, Hashable {
         var id: UUID
@@ -98,13 +91,12 @@ final class DemoBackend: NanglenBackend {
     }
 
     nonisolated struct MediaRow: Codable, Hashable {
-        /// Optional so state saved before ids existed still decodes; filled in on load.
         var id: UUID?
         var path: String
-        var kind: String // "review" | "submission"
+        var kind: String
         var parentID: UUID
         var ownerID: UUID
-        var status: String // pending | approved | rejected
+        var status: String
         var venueID: UUID?
     }
 
@@ -159,15 +151,12 @@ final class DemoBackend: NanglenBackend {
     private let mediaDirectory: URL?
     private let clock: () -> Date
     private let policy: VerificationPolicy
-    /// The Demo "server settings" (mirrors `private.app_settings`).
     private let limits: AppConfiguration
     private let ranker: VenueRanker
     private let challengeTTL: TimeInterval = 120
     private let verificationTTL: TimeInterval = 900
     private let logger = Logger(subsystem: "Mach.Nanglen-App", category: "DemoBackend")
 
-    /// - Parameters:
-    ///   - directory: where state and media are persisted; `nil` keeps everything in memory (tests).
     init(directory: URL?, reset: Bool = false, seed: Bool = true, clock: @escaping () -> Date = { Date() },
          policy: VerificationPolicy = .default, limits: AppConfiguration = .standard, ranker: VenueRanker = VenueRanker()) {
         self.clock = clock
@@ -193,7 +182,6 @@ final class DemoBackend: NanglenBackend {
         }
     }
 
-    /// Mirrors server migrations for state saved by older builds.
     private func migrateLoadedState() {
         for index in state.media.indices where state.media[index].id == nil {
             state.media[index].id = UUID()
@@ -245,7 +233,7 @@ final class DemoBackend: NanglenBackend {
         }
     }
 
-    // MARK: Identity helpers (server-side derivation)
+    // MARK: Identity helpers
 
     private func currentUser() throws -> User {
         guard let id = state.currentUserID, let user = state.users.first(where: { $0.id == id }) else {
@@ -311,7 +299,6 @@ final class DemoBackend: NanglenBackend {
         let user = try currentUser()
         guard let email = EmailAddress.normalized(email) else { throw BackendError.invalidInput("invalid_email") }
         if state.users.contains(where: { $0.email == email && $0.id != user.id }) {
-            // Never silently merge or switch accounts: the app offers an explicit sign-in instead.
             throw BackendError.accountExists
         }
         state.pendingEmailLink[user.id] = email
@@ -323,7 +310,6 @@ final class DemoBackend: NanglenBackend {
         guard let email = EmailAddress.normalized(email), state.pendingEmailLink[user.id] == email,
               code == DemoSeed.demoOTP else { throw BackendError.invalidOTP }
         if state.users.contains(where: { $0.email == email && $0.id != user.id }) { throw BackendError.accountExists }
-        // Same user id is kept: favorites and everything owned stay attached.
         user.email = email
         user.isAnonymous = false
         replaceUser(user)
@@ -552,7 +538,6 @@ final class DemoBackend: NanglenBackend {
 
     func signedMediaURLs(paths: [String], bucket: MediaBucket) async throws -> [String: URL] {
         var result: [String: URL] = [:]
-        // Demo seed media is already a public https URL (see `DemoSeed.photos`).
         for path in paths where path.hasPrefix("https://") {
             result[path] = URL(string: path)
         }
@@ -647,7 +632,6 @@ final class DemoBackend: NanglenBackend {
         } else {
             status = .invalid
         }
-        // Store only a coarse bucket — never the raw coordinate.
         let verification = Verification(id: UUID(), challengeID: challenge.id, userID: user.id, venueID: challenge.venueID,
                                          status: status, distanceBucket: Self.distanceBucket(distance),
                                          expiresAt: now.addingTimeInterval(verificationTTL), consumedAt: nil)
@@ -713,7 +697,6 @@ final class DemoBackend: NanglenBackend {
         guard state.media.filter({ $0.parentID == revisionID }).count < limits.reviewMaxPhotos else { throw BackendError.invalidInput("too_many_photos") }
         let path = "\(revisionID.uuidString.lowercased())/\(UUID().uuidString.lowercased()).\(photo.fileExtension)"
         try writeMedia(photo.data, path: path)
-        // Post-moderation: visible right away unless the setting is off (Admin can still reject later).
         state.media.append(MediaRow(id: UUID(), path: path, kind: "review", parentID: revisionID, ownerID: user.id,
                                     status: limits.reviewMediaAutoApprove ? "approved" : "pending", venueID: nil))
         save()
@@ -969,11 +952,8 @@ final class DemoBackend: NanglenBackend {
 
     // MARK: Test / diagnostics hooks
 
-    /// Number of append-only audit events (tests).
     var auditCount: Int { state.audit.count }
 
-    /// Test hook: resume the session of an existing demo user by email (simulates signing in on a
-    /// device where that user's session is stored). Returns false when no such user exists.
     @discardableResult
     func resumeSessionForTesting(email: String) -> Bool {
         guard let user = state.users.first(where: { $0.email == email }) else { return false }

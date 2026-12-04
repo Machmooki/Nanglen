@@ -1,14 +1,9 @@
 import UIKit
 
-/// Full-width, swipeable photo carousel at the top of Venue Detail.
-/// Shows a "1 / 4" counter and, when available, a 360° button. Falls back to a branded placeholder
-/// when the place has no photos yet.
 final class VenueHeroGalleryView: UIView, UIScrollViewDelegate {
     enum Panorama: Equatable {
         case none
-        /// The place's own 360° photo.
         case photo
-        /// Apple Maps Look Around (street-level 360°) at the place's location.
         case lookAround
     }
 
@@ -81,15 +76,12 @@ final class VenueHeroGalleryView: UIView, UIScrollViewDelegate {
         ])
     }
 
-    /// Rebuilds the pages only when the photo list changes, so swiping position survives re-renders.
-    /// - Parameter isLoading: hides the "No photos yet" caption while photos may still be on their way.
     func configure(photoURLs: [URL], category: VenueCategory, panorama: Panorama, isLoading: Bool) {
         if photoURLs != urls {
             urls = photoURLs
             currentPage = 0
             scrollView.contentOffset = .zero
             let pages: [UIView] = photoURLs.enumerated().map { index, url in
-                // A real frame makes RemoteImageView decode at full card width instead of thumbnail size.
                 let imageView = RemoteImageView(frame: CGRect(x: 0, y: 0, width: 430, height: Self.height))
                 imageView.layer.cornerRadius = 0
                 imageView.isAccessibilityElement = true
@@ -98,7 +90,6 @@ final class VenueHeroGalleryView: UIView, UIScrollViewDelegate {
                 imageView.load(url, maxPixelSize: 1_600)
                 return imageView
             }
-            // Add the pages first: a constraint to the scroll view needs both views in the same hierarchy.
             AppComponents.replaceArrangedSubviews(of: pagesStack, with: pages)
             NSLayoutConstraint.activate(pages.map { $0.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor) })
         }

@@ -1,11 +1,6 @@
 import Foundation
 import os
 
-/// Server-driven limits (`get_public_config()` ← `private.app_settings`) merged over `AppConfiguration` defaults.
-///
-/// Launch: the last cached server values are applied synchronously, so the first screen already uses them.
-/// Then `refresh()` fetches fresh values, caches them, and publishes `.configurationChanged`.
-/// Offline: cached values, or the built-in defaults on a first launch.
 final class RemoteConfigService {
     private(set) var current: AppConfiguration
     private(set) var remoteValues: RemoteConfigValues?
@@ -29,7 +24,6 @@ final class RemoteConfigService {
         }
     }
 
-    /// Fetches the server config once (concurrent calls share the same request). Failures keep the current values.
     func refresh() async {
         if let refreshTask { return await refreshTask.value }
         let task = Task { [weak self] in
@@ -55,13 +49,11 @@ final class RemoteConfigService {
     }
 }
 
-/// Where the last server config is kept between launches (GRDB `app_kv` in the app).
 protocol RemoteConfigCaching: AnyObject {
     func cachedRemoteConfig() -> RemoteConfigValues?
     func storeRemoteConfig(_ values: RemoteConfigValues)
 }
 
-/// In-memory cache for tests and previews.
 final class InMemoryRemoteConfigCache: RemoteConfigCaching {
     var values: RemoteConfigValues?
     init(values: RemoteConfigValues? = nil) { self.values = values }
@@ -69,7 +61,6 @@ final class InMemoryRemoteConfigCache: RemoteConfigCaching {
     func storeRemoteConfig(_ values: RemoteConfigValues) { self.values = values }
 }
 
-/// Adapts `LocalCache` (thread-safe, synchronous read at launch).
 final class LocalRemoteConfigCache: RemoteConfigCaching {
     private let cache: LocalCache
     init(cache: LocalCache) { self.cache = cache }

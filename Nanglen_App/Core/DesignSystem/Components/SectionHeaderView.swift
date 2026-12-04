@@ -1,6 +1,5 @@
 import UIKit
 
-/// Table section header with a rounded title and optional supporting text.
 final class SectionHeaderView: UITableViewHeaderFooterView {
     static let reuseIdentifier = "SectionHeaderView"
 

@@ -14,18 +14,13 @@ nonisolated enum LocationError: Error, Sendable {
     case failed(String)
 }
 
-/// What features need from location. Mockable for tests and previews.
 protocol LocationProviding: AnyObject {
     var authorization: LocationAuthorization { get }
     var lastKnownLocation: LocationReading? { get }
-    /// Asks for When-In-Use permission (only prompts if not determined yet).
     func requestAuthorization() async -> LocationAuthorization
-    /// One-shot fix with timestamp and horizontal accuracy. Never starts continuous tracking.
     func requestCurrentLocation() async throws -> LocationReading
 }
 
-/// Thin wrapper over CLLocationManager: When-In-Use only, one-shot requests,
-/// no background or continuous tracking.
 final class LocationManager: NSObject, LocationProviding {
     private let manager = CLLocationManager()
     private var authorizationContinuations: [CheckedContinuation<LocationAuthorization, Never>] = []
@@ -33,7 +28,6 @@ final class LocationManager: NSObject, LocationProviding {
     private var timeoutTask: Task<Void, Never>?
     private(set) var lastKnownLocation: LocationReading?
 
-    /// Called whenever authorization changes (e.g. from Settings).
     var onAuthorizationChange: ((LocationAuthorization) -> Void)?
 
     override init() {
@@ -114,7 +108,6 @@ final class LocationManager: NSObject, LocationProviding {
 }
 
 extension LocationManager: CLLocationManagerDelegate {
-    // CLLocationManager delivers callbacks on the thread it was created on (main).
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         MainActor.assumeIsolated { handleAuthorizationChange() }
     }

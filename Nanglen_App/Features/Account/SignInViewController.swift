@@ -1,6 +1,5 @@
 import UIKit
 
-/// Email-code sign-in (Storyboard scene `SignInViewController` in `SignInNavigationController`).
 final class SignInViewController: UIViewController {
     @IBOutlet private weak var introLabel: UILabel!
     @IBOutlet private weak var emailTextField: UITextField!
@@ -133,7 +132,6 @@ final class SignInViewController: UIViewController {
         }
     }
 
-    /// One-time codes have `AppConfiguration.emailOTPLength` digits; verify automatically when complete (AutoFill friendly).
     private func autoSubmitIfComplete() {
         let digits = (codeTextField.text ?? "").filter(\.isNumber)
         if digits.count == AppConfiguration.emailOTPLength { viewModel?.verify(code: digits) }

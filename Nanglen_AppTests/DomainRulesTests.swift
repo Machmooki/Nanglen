@@ -168,7 +168,6 @@ struct SupabaseConfigurationTests {
         #expect(SupabaseConfiguration.make(rawURL: "https://abc.supabase.co", rawKey: "sb_publishable_abc") != nil)
         #expect(SupabaseConfiguration.make(rawURL: "https://abc.supabase.co", rawKey: "YOUR_PUBLISHABLE_KEY") == nil)
         #expect(SupabaseConfiguration.make(rawURL: "https://abc.supabase.co", rawKey: "sb_secret_abc") == nil)
-        // {"role":"service_role"} as a JWT payload
         let serviceRole = "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.sig"
         #expect(SupabaseConfiguration.make(rawURL: "https://abc.supabase.co", rawKey: serviceRole) == nil)
         let anon = "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoiYW5vbiJ9.sig"

@@ -1,7 +1,5 @@
 import UIKit
 
-/// Review flow: verify the visit first (server-issued, one-time), then a one-screen form.
-/// Publish is only possible with a valid verification id returned by the backend.
 final class ReviewComposerViewModel {
     struct State: Equatable {
         var verification: VerificationState = .idle
@@ -94,7 +92,6 @@ final class ReviewComposerViewModel {
         state.photos.remove(at: index)
     }
 
-    /// Keeps an unsent draft locally (never shown as published).
     func saveDraftIfNeeded() {
         guard state.draft.rating != nil || !state.draft.body.isEmpty || !state.draft.tags.isEmpty else { return }
         let draft = state.draft
@@ -124,7 +121,6 @@ final class ReviewComposerViewModel {
                 }
                 onOutcome?(.published(message: message))
             } catch let error as BackendError where error.requiresFreshVerification {
-                // One-time verification expired or consumed: the draft is kept, verify again.
                 state.verification = .failed(L10n.Review.reverify)
                 state.notice = L10n.Review.draftSaved
             } catch BackendError.registrationRequired {

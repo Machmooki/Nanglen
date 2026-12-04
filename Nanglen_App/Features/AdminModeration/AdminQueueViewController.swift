@@ -1,6 +1,5 @@
 import UIKit
 
-/// Admin moderation queue (Storyboard `AdminQueueViewController`). Shown only to backend-authorized Admins.
 final class AdminQueueViewController: UITableViewController {
     private enum Segue { static let showAdminSubmission = "showAdminSubmission" }
 
@@ -133,7 +132,6 @@ final class AdminQueueViewController: UITableViewController {
 }
 
 extension UIViewController {
-    /// Asks an Admin for a required reason (shown to the affected user).
     func askReason(title: String = L10n.Admin.reasonTitle, required: Bool = true, completion: @escaping (String) -> Void) {
         let alert = UIAlertController(title: title, message: nil, preferredStyle: .alert)
         alert.addTextField { $0.placeholder = required ? L10n.Admin.reasonTitle : L10n.Admin.notePlaceholder }

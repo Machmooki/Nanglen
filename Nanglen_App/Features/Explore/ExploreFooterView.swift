@@ -1,6 +1,5 @@
 import UIKit
 
-/// List footer: "load more" and the "missing a place?" call to action (Add Place).
 final class ExploreFooterView: UIView {
     var onAddPlace: (() -> Void)?
     var onLoadMore: (() -> Void)?
@@ -25,7 +24,6 @@ final class ExploreFooterView: UIView {
         loadMoreButton.addAction(UIAction { [weak self] _ in self?.onLoadMore?() }, for: .primaryActionTriggered)
         spinner.color = AppColors.primary
 
-        // Add Place now lives in Explore's floating button; the footer only handles "load more".
         messageLabel.isHidden = true
         addButton.isHidden = true
         addButton.accessibilityIdentifier = nil

@@ -1,10 +1,3 @@
-//
-//  Nanglen_AppUITests.swift
-//  Nanglen_AppUITests
-//
-//  Smoke tests of the Guest journey against the in-process Demo backend (no network, no credentials).
-//
-
 import XCTest
 
 final class Nanglen_AppUITests: XCTestCase {
@@ -20,7 +13,6 @@ final class Nanglen_AppUITests: XCTestCase {
         return app
     }
 
-    /// Guest can browse approved venues and open a detail without signing up.
     @MainActor
     func testGuestBrowsesAndOpensVenue() throws {
         let app = launch()
@@ -30,7 +22,6 @@ final class Nanglen_AppUITests: XCTestCase {
         XCTAssertTrue(app.buttons["detail.writeReview"].waitForExistence(timeout: 5))
     }
 
-    /// Guest tapping Write a Review is asked to verify a phone first (no review form).
     @MainActor
     func testGuestCannotWriteReview() throws {
         let app = launch()

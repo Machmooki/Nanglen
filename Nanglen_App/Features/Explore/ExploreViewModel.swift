@@ -1,26 +1,20 @@
 import Foundation
 
-/// A card on Explore/Saved: an approved venue plus the user's favorite state.
 nonisolated struct VenueCardItem: Identifiable, Hashable, Sendable {
     var venue: VenueSummary
     var isFavorite: Bool
     var isStale = false
-    /// Tags the user filtered by; shown first on the card so it's clear why the place matched.
     var highlightedTags: Set<String> = []
-    /// Resolved (signed) URL for `venue.coverPath`, filled in after the list loads.
     var coverURL: URL?
 
     var id: UUID { venue.id }
 
-    /// Up to three tags: matched filter tags first, then the venue's most-chosen tags.
     var displayTags: [String] {
         let matched = venue.topTags.filter(highlightedTags.contains) + highlightedTags.sorted().filter { !venue.topTags.contains($0) }
         return Array((matched + venue.topTags.filter { !highlightedTags.contains($0) }).prefix(3))
     }
 }
 
-/// Search-first discovery over **approved** Nanglen venues only.
-/// Text input is debounced; every request carries a generation number and stale responses are dropped.
 final class ExploreViewModel {
     enum LocationState: Equatable {
         case defaultArea, locating, current, mapArea, denied
@@ -67,7 +61,6 @@ final class ExploreViewModel {
         var source: DataSourceState = .live
         var locationState: LocationState = .defaultArea
         var favoriteIDs: Set<UUID> = []
-        /// Signed cover-photo URLs keyed by storage path, resolved lazily for the cards on screen.
         var coverURLs: [String: URL] = [:]
 
         var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -154,7 +147,6 @@ final class ExploreViewModel {
         case .reviewSubmitted, .moderationChanged:
             reload(showSpinner: false)
         case .configurationChanged:
-            // New server default distance: adopt it unless the person already changed the distance.
             let limits = configuration.filter
             guard state.filter.isDistanceDefault, state.filter.defaultDistanceMeters != limits.distanceDefaultMeters else { return }
             state.filter.defaultDistanceMeters = limits.distanceDefaultMeters
@@ -173,7 +165,6 @@ final class ExploreViewModel {
         state.query = text
         debounceTask?.cancel()
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Avoid a request per keystroke: wait, and skip 1-character queries.
         if !trimmed.isEmpty && trimmed.count < configuration.minimumQueryLength { return }
         debounceTask = Task { [weak self, delay = configuration.searchDebounce] in
             try? await Task.sleep(for: delay)
@@ -257,7 +248,6 @@ final class ExploreViewModel {
         }
     }
 
-    /// Signs cover-photo paths that aren't resolved yet, then updates the cards in place.
     private func resolveCovers(for list: [VenueSummary]) {
         let missing = Set(list.compactMap(\.coverPath)).subtracting(state.coverURLs.keys)
         guard !missing.isEmpty else { return }

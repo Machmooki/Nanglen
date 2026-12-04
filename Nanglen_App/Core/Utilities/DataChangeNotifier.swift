@@ -1,6 +1,5 @@
 import Foundation
 
-/// Data changes that other screens should react to.
 enum DataChange: Equatable {
     case favoritesChanged(venueID: UUID)
     case reviewSubmitted(venueID: UUID)
@@ -8,13 +7,9 @@ enum DataChange: Equatable {
     case moderationChanged
     case sessionChanged
     case cacheCleared
-    /// Server limits (`get_public_config`) changed; screens re-read `AppContainer.configuration`.
     case configurationChanged
 }
 
-/// Tiny main-actor event bus so screens stay in sync (e.g. saving on the
-/// detail screen updates Saved and Explore) without singletons.
-/// Subscribers are held weakly and pruned automatically once deallocated.
 final class DataChangeNotifier {
     private struct Entry {
         weak var owner: AnyObject?

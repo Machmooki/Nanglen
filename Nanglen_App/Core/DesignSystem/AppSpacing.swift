@@ -1,6 +1,5 @@
 import UIKit
 
-/// 4-pt spacing grid.
 enum AppSpacing {
     static let xxs: CGFloat = 2
     static let xs: CGFloat = 4
@@ -11,7 +10,6 @@ enum AppSpacing {
     static let xxl: CGFloat = 24
     static let xxxl: CGFloat = 32
 
-    /// Horizontal page margin used by every screen.
     static let screenMargin: CGFloat = 20
 }
 

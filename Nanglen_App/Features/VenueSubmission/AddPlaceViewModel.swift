@@ -1,8 +1,6 @@
 import UIKit
 
-/// Add Place: creates a `venue_submission` (pending Admin review) — never a public venue.
 final class AddPlaceViewModel {
-    /// A photo already on the server (edit mode), with its signed URL once resolved.
     struct ExistingPhoto: Equatable {
         var photo: SubmissionPhoto
         var url: URL?
@@ -10,11 +8,8 @@ final class AddPlaceViewModel {
 
     struct State: Equatable {
         var draft: VenueSubmissionDraft
-        /// New photos picked on this device (uploaded on submit / resubmit).
         var photos: [UIImage] = []
-        /// Edit mode: photos already attached that the person keeps.
         var existingPhotos: [ExistingPhoto] = []
-        /// Edit mode: photos the person removed (deleted on resubmit, before new uploads).
         var removedPhotoIDs: [UUID] = []
         var isSubmitting = false
         var issues: [SubmissionValidator.Issue] = []
@@ -24,7 +19,6 @@ final class AddPlaceViewModel {
 
     struct CandidateRow: Hashable {
         var candidate: PlaceCandidate
-        /// Set when this Apple Maps place is already an approved Nanglen venue.
         var existingVenueID: UUID?
     }
 
@@ -43,7 +37,6 @@ final class AddPlaceViewModel {
 
     var onChange: ((State) -> Void)?
     var onOutcome: ((Outcome) -> Void)?
-    /// Asks the screen to move the map (restored draft, or the person's location when adding a new place).
     var onMoveMap: ((GeoPoint) -> Void)?
     private(set) var state: State { didSet { if state != oldValue { onChange?(state) } } }
 
@@ -93,7 +86,6 @@ final class AddPlaceViewModel {
                 state.draft = saved
                 if let point = saved.coordinate { onMoveMap?(point) }
             }
-            // New place: open the map where the person is, if location is already allowed (no prompt here).
             if state.draft.coordinate == nil, location.authorization == .authorized,
                let reading = try? await location.requestCurrentLocation() {
                 state.draft.coordinate = reading.point
@@ -103,7 +95,6 @@ final class AddPlaceViewModel {
         }
     }
 
-    /// "My location" button: asks When-In-Use permission if needed, then moves the pin to the person.
     func locateMe() async -> LocateResult {
         var status = location.authorization
         if status == .notDetermined { status = await location.requestAuthorization() }
@@ -119,13 +110,11 @@ final class AddPlaceViewModel {
 
     // MARK: Photos
 
-    /// Photos can be changed when adding a place, or while an Admin asks for changes.
     var canEditPhotos: Bool { editing == nil || editing?.status == .needsChanges }
 
     var photoCount: Int { state.existingPhotos.count + state.photos.count }
     var remainingPhotoSlots: Int { max(0, configuration.submissionMaxPhotos - photoCount) }
 
-    /// Existing photos first, then new ones (same order as `removePhoto(at:)`).
     var photoItems: [PhotoStripView.Item] {
         state.existingPhotos.map { .remote($0.url) } + state.photos.map { .local($0) }
     }
@@ -148,7 +137,6 @@ final class AddPlaceViewModel {
         refreshIssues()
     }
 
-    /// Pin moved on the map. Moving far from a selected Apple Maps place drops its provider reference.
     func setPin(_ point: GeoPoint) {
         state.draft.coordinate = point
         if let candidate = selectedCandidate, candidate.coordinate.distance(to: point) > 75 {
@@ -173,7 +161,6 @@ final class AddPlaceViewModel {
         }
     }
 
-    /// MapKit candidates around the current pin, each marked if already on Nanglen.
     func searchCandidates(_ text: String) async -> [CandidateRow] {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count >= 2 else { return [] }
@@ -221,7 +208,6 @@ final class AddPlaceViewModel {
             defer { state.isSubmitting = false }
             do {
                 if let editing {
-                    // Order: remove photos → upload new ones → resubmit. Photo failures are reported, not fatal.
                     let failed = try await service.resubmit(
                         id: editing.id, draft: draft,
                         removingPhotos: canEditPhotos ? state.removedPhotoIDs : [],

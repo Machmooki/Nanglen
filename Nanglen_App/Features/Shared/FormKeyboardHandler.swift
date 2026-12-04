@@ -1,11 +1,5 @@
 import UIKit
 
-/// Keyboard behaviour for form screens (Add Place, review composer):
-/// - the scroll view is inset by the keyboard and the focused field is scrolled into view,
-/// - scrolling dismisses the keyboard, so does tapping empty space (without swallowing taps on maps or buttons),
-/// - every field gets a "Done" bar above the keyboard (number pads and text views have no return key),
-/// - Return in a text field moves to the next field; the last one closes the keyboard.
-/// Keep a strong reference for the screen's lifetime.
 final class FormKeyboardHandler: NSObject, UIGestureRecognizerDelegate {
     private weak var scrollView: UIScrollView?
     private weak var rootView: UIView?
@@ -29,7 +23,6 @@ final class FormKeyboardHandler: NSObject, UIGestureRecognizerDelegate {
                                                name: UIResponder.keyboardWillHideNotification, object: nil)
     }
 
-    /// Adds the "Done" bar to every input, and Next/Done return keys to text fields in the given order.
     func manage(_ inputs: [UIView]) {
         let fields = inputs.compactMap { $0 as? UITextField }
         for input in inputs {
@@ -69,7 +62,6 @@ final class FormKeyboardHandler: NSObject, UIGestureRecognizerDelegate {
 
     @objc private func backgroundTapped() { rootView?.endEditing(true) }
 
-    // Taps on fields and controls keep their normal behaviour (no flicker when moving between fields).
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         var view = touch.view
         while let current = view {
@@ -89,7 +81,6 @@ final class FormKeyboardHandler: NSObject, UIGestureRecognizerDelegate {
               let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
         let scrollFrame = scrollView.convert(scrollView.bounds, to: window)
         let overlap = max(0, scrollFrame.maxY - frame.minY)
-        // The safe area is already part of the adjusted inset.
         let inset = max(0, overlap - scrollView.safeAreaInsets.bottom)
         setBottomInset(baseBottomInset + inset, notification: notification)
         if overlap > 0 { revealFirstResponder() }
@@ -112,7 +103,6 @@ final class FormKeyboardHandler: NSObject, UIGestureRecognizerDelegate {
         guard let scrollView, let responder = Self.firstResponder(in: scrollView) else { return }
         var rect = responder.convert(responder.bounds, to: scrollView)
         if let textView = responder as? UITextView, let range = textView.selectedTextRange {
-            // Long text views: keep the caret visible rather than the whole view.
             let caret = textView.caretRect(for: range.end)
             rect = textView.convert(caret, to: scrollView).insetBy(dx: 0, dy: -AppSpacing.xl)
         } else {

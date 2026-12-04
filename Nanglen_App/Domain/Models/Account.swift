@@ -1,8 +1,5 @@
 import Foundation
 
-/// Server-derived capabilities. The app never infers privileges from local flags:
-/// this value is always fetched from the backend (`get_my_capabilities`) and every
-/// sensitive action is re-checked server-side.
 nonisolated struct UserCapabilities: Hashable, Sendable {
     var userID: UUID
     var isAnonymous: Bool
@@ -13,9 +10,7 @@ nonisolated struct UserCapabilities: Hashable, Sendable {
     var reviewsCount: Int
     var openSubmissionsCount: Int
     var memberships: [BusinessMembership]
-    /// Masked verified email (e.g. "m•••@gmail.com"); never the full address.
     var contactHint: String? = nil
-    /// Storage path of the profile photo in the `avatars` bucket, if one is set.
     var avatarPath: String? = nil
 
     var isGuest: Bool { !isRegistered }
@@ -29,7 +24,6 @@ nonisolated struct BusinessMembership: Hashable, Sendable {
     var venueIDs: [UUID]
 }
 
-/// Which backend implementation is wired in. Demo is never presented as a real cloud backend.
 nonisolated enum BackendMode: Hashable, Sendable {
     case supabase(host: String)
     case demo
@@ -83,7 +77,6 @@ nonisolated struct VenueSubmission: Identifiable, Hashable, Sendable {
     var updatedAt: Date
 }
 
-/// A photo already attached to a submission (bucket `venue-submission-media`).
 nonisolated struct SubmissionPhoto: Identifiable, Hashable, Sendable {
     var id: UUID
     var storagePath: String
@@ -101,14 +94,11 @@ nonisolated struct DuplicateCandidate: Hashable, Sendable {
 
 nonisolated enum SubmissionReceipt: Hashable, Sendable {
     case submitted(submissionID: UUID, status: SubmissionStatus, duplicates: [DuplicateCandidate])
-    /// Exact provider match: the place already exists on Nanglen.
     case alreadyListed(venueID: UUID)
 }
 
 // MARK: - Business memberships
 
-/// Role in a business account (`public.membership_role`). Memberships are granted by Admins with SQL;
-/// the in-app ownership claim flow was removed on 2026-11-19.
 nonisolated enum MembershipRole: String, CaseIterable, Hashable, Sendable {
     case owner, manager, editor
 }

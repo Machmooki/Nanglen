@@ -12,8 +12,6 @@ nonisolated enum ReviewSort: String, CaseIterable, Hashable, Sendable {
     case relevant, recent
 }
 
-/// Controlled experience-tag taxonomy (mirrors `public.review_tags`).
-/// Tags are community impressions — never presented as guaranteed venue facts.
 nonisolated struct ReviewTag: Hashable, Sendable, Codable, Identifiable {
     var slug: String
     var labelTH: String
@@ -23,7 +21,6 @@ nonisolated struct ReviewTag: Hashable, Sendable, Codable, Identifiable {
 
     var id: String { slug }
 
-    /// Built-in copy of the reference data so the UI works before/without the network.
     static let catalog: [ReviewTag] = [
         ReviewTag(slug: "study_friendly", labelTH: "เหมาะกับอ่านหนังสือ", labelEN: "Study-friendly", group: "activity", sortOrder: 10),
         ReviewTag(slug: "work_friendly", labelTH: "เหมาะกับทำงาน", labelEN: "Work-friendly", group: "activity", sortOrder: 20),
@@ -41,7 +38,6 @@ nonisolated struct ReviewTag: Hashable, Sendable, Codable, Identifiable {
     static func named(_ slug: String) -> ReviewTag? { catalog.first { $0.slug == slug } }
 }
 
-/// A published review as shown to everyone (current revision only).
 nonisolated struct PublishedReview: Identifiable, Hashable, Sendable {
     var id: UUID
     var authorName: String
@@ -53,8 +49,6 @@ nonisolated struct PublishedReview: Identifiable, Hashable, Sendable {
     var revisionNumber: Int
     var updatedAt: Date
     var isMine: Bool
-    /// Every review published by the real backend is tied to a consumed visit verification.
-    /// Only seeded demo data can be false.
     var isVerifiedVisit = true
 }
 
@@ -63,7 +57,6 @@ nonisolated struct ReviewPage: Hashable, Sendable {
     var hasMore: Bool
 }
 
-/// The caller's own current review for a venue (may be hidden by moderation).
 nonisolated struct MyReview: Hashable, Sendable {
     var reviewID: UUID
     var status: ReviewStatus
@@ -75,14 +68,12 @@ nonisolated struct MyReview: Hashable, Sendable {
     var updatedAt: Date
 }
 
-/// What the user filled in on the composer. Validated by `ReviewValidator` and again by the server.
 nonisolated struct ReviewDraft: Hashable, Sendable, Codable {
     var venueID: UUID
     var rating: Int?
     var purpose: VisitPurpose?
     var tags: [String] = []
     var body: String = ""
-    /// Stable per draft so retries never create duplicate revisions.
     var idempotencyKey = UUID()
     var updatedAt = Date()
 }
@@ -114,7 +105,6 @@ nonisolated enum FlagReason: String, CaseIterable, Hashable, Sendable {
     case other
 }
 
-/// Image prepared for upload (already re-encoded and size-checked on device).
 nonisolated struct PhotoUpload: Hashable, Sendable {
     var data: Data
     var mimeType: String

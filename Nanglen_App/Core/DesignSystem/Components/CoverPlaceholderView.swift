@@ -1,6 +1,5 @@
 import UIKit
 
-/// A view backed by a `CAGradientLayer`, so the gradient always fills its bounds.
 final class GradientView: UIView {
     override class var layerClass: AnyClass { CAGradientLayer.self }
 
@@ -8,7 +7,6 @@ final class GradientView: UIView {
 
     var colors: [UIColor] = [] { didSet { updateColors() } }
 
-    /// Vertical by default (top → bottom).
     func setDirection(start: CGPoint, end: CGPoint) {
         gradientLayer?.startPoint = start
         gradientLayer?.endPoint = end
@@ -32,7 +30,6 @@ final class GradientView: UIView {
     }
 }
 
-/// Branded stand-in for a place that has no photos yet: a soft brand gradient with the category symbol.
 final class CoverPlaceholderView: UIView {
     private let gradient = GradientView()
     private let symbolView = UIImageView()
@@ -86,8 +83,6 @@ final class CoverPlaceholderView: UIView {
     }
 }
 
-/// Small capsule that sits on top of a photo (category, rating, photo counter…).
-/// `dark` uses a translucent dark blur with white text; `light` is a solid "sticker" with dark text.
 final class OverlayChipView: UIView {
     enum Style { case dark, light }
 

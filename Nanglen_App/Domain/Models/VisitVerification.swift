@@ -1,6 +1,5 @@
 import Foundation
 
-/// Tunable thresholds (Product Rules §5). Starting values only; the server's copy is authoritative.
 nonisolated struct VerificationPolicy: Hashable, Sendable {
     var radiusMeters: Double = 100
     var maxHorizontalAccuracy: Double = 50
@@ -9,15 +8,12 @@ nonisolated struct VerificationPolicy: Hashable, Sendable {
     static let `default` = VerificationPolicy()
 }
 
-/// One Core Location reading, framework-free. Exact coordinates are sent once to the
-/// verification endpoint and never stored by the app.
 nonisolated struct LocationReading: Hashable, Sendable {
     var point: GeoPoint
     var horizontalAccuracy: Double
     var timestamp: Date
 }
 
-/// A short-lived, one-time server challenge bound to (user, venue).
 nonisolated struct VisitChallenge: Hashable, Sendable {
     var id: UUID
     var venueID: UUID
@@ -26,7 +22,6 @@ nonisolated struct VisitChallenge: Hashable, Sendable {
     var policy: VerificationPolicy
 }
 
-/// Server outcome of evaluating one reading against one challenge.
 nonisolated enum VisitVerificationStatus: String, Codable, Hashable, Sendable {
     case verified
     case tooFar = "too_far"
@@ -37,13 +32,11 @@ nonisolated enum VisitVerificationStatus: String, Codable, Hashable, Sendable {
 
 nonisolated struct VisitVerificationResult: Hashable, Sendable {
     var status: VisitVerificationStatus
-    /// Present only when `status == .verified`. One-time; consumed by `submit_review`.
     var verificationID: UUID?
     var expiresAt: Date?
     var distanceBucket: String?
 }
 
-/// Client-side UX pre-check. Never authoritative: the server decides.
 nonisolated enum ReadingPreCheck: Hashable, Sendable {
     case plausible(distance: Double)
     case tooFar(distance: Double)

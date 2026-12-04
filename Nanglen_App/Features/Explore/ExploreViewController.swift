@@ -1,8 +1,6 @@
 import MapKit
 import UIKit
 
-/// Search-first discovery screen. Layout lives in Main.storyboard; this class
-/// only renders `ExploreViewModel.State` and forwards user input.
 final class ExploreViewController: UIViewController, AppContainerConfigurable {
     private enum Segue {
         static let showVenueDetail = "showVenueDetail"
@@ -123,7 +121,6 @@ final class ExploreViewController: UIViewController, AppContainerConfigurable {
         setUpAddPlaceButton()
     }
 
-    /// Round glass "+" floating above the list (and above the locate button in map mode).
     private func setUpAddPlaceButton() {
         var config = UIButton.Configuration.prominentGlass()
         config.image = UIImage(systemName: "plus")
@@ -157,7 +154,6 @@ final class ExploreViewController: UIViewController, AppContainerConfigurable {
         tableView.backgroundColor = .clear
         tableView.separatorStyle = .none
         tableView.sectionHeaderTopPadding = 0
-        // Room for the floating Add Place button so it never covers the last card.
         tableView.contentInset.bottom = AppSpacing.l + 72
         tableView.keyboardDismissMode = .onDrag
         tableView.delegate = self
@@ -173,7 +169,6 @@ final class ExploreViewController: UIViewController, AppContainerConfigurable {
         footerView.onLoadMore = { [weak self] in self?.viewModel?.loadMore() }
     }
 
-    /// Small friendly line above the big title ("Find your chill spot ✨").
     private func setUpEyebrow() {
         guard let header = categoryCollectionView.superview as? UIStackView else { return }
         eyebrowLabel.apply(AppTypography.captionBold, color: AppColors.primary)
@@ -236,7 +231,6 @@ final class ExploreViewController: UIViewController, AppContainerConfigurable {
     private func render(_ state: ExploreViewModel.State) {
         if state.isLoading { loadingIndicator.startAnimating() } else { loadingIndicator.stopAnimating() }
 
-        // Location as a soft capsule "pill" — reads as tappable without shouting.
         var locationConfig = UIButton.Configuration.filled()
         locationConfig.title = state.locationState.text
         locationConfig.image = UIImage(systemName: state.locationState.symbol)
@@ -345,7 +339,6 @@ final class ExploreViewController: UIViewController, AppContainerConfigurable {
             self.tableView.isHidden = showMap
             self.mapView.isHidden = !showMap
             self.locateButton.isHidden = !showMap
-            // In map mode the locate button sits bottom-right, so lift Add Place above it.
             self.addPlaceBottom?.constant = showMap ? -(AppSpacing.l + 50 + AppSpacing.m) : -AppSpacing.l
             self.view.layoutIfNeeded()
             if !showMap { self.searchAreaButton.isHidden = true }

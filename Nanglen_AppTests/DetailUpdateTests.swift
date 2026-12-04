@@ -3,9 +3,6 @@ import UIKit
 import Testing
 @testable import Nanglen_App
 
-// Tests for the 2026-11-18 detail update: server-driven config, filter slider/stars,
-// review photo/tag limits, and editing submission photos while changes are requested.
-
 // MARK: - Remote config
 
 @MainActor
@@ -117,7 +114,7 @@ final class StubConfigRemote: ConfigRemote {
     func publicConfig() async throws -> RemoteConfigValues { try result.get() }
 }
 
-// MARK: - Filter (distance slider, minimum-rating stars)
+// MARK: - Filter
 
 @MainActor
 struct FilterSliderAndStarsTests {
@@ -214,7 +211,7 @@ struct FilterSliderAndStarsTests {
     }
 }
 
-// MARK: - Facility ("Good for") filters: more than 3
+// MARK: - Facility filters
 
 @MainActor
 struct FacilityFilterTests {
@@ -336,7 +333,6 @@ struct SubmissionPhotoEditTests {
         return draft
     }
 
-    /// Owner submission with `count` photos, sent back by an Admin for changes.
     private func needsChanges(_ backend: DemoBackend, photos count: Int) async throws -> UUID {
         try await registerUser(backend, email: "owner@example.test")
         guard case .submitted(let id, _, _) = try await backend.createSubmission(draft()) else { throw BackendError.server("not submitted") }

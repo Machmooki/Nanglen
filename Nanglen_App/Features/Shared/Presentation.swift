@@ -1,7 +1,5 @@
 import UIKit
 
-// Display mapping for domain values (titles, SF Symbols, tones) so wording stays consistent.
-
 extension VenueCategory {
     var title: String {
         switch self {
@@ -25,7 +23,6 @@ extension VenueCategory {
 }
 
 extension RatingSummary {
-    /// "4.6 · 28 reviews" or "No reviews yet" — never "0.0".
     var displayText: String {
         guard hasReviews, let average else { return L10n.Rating.noReviews }
         return L10n.Rating.summary(Self.format(average), reviewCount)
@@ -142,7 +139,6 @@ extension MembershipRole {
 }
 
 extension VenueSummary {
-    /// "Café · 350 m" — distance only when known.
     var metaText: String {
         [category.title, distanceMeters.map(Formatters.distance)].compactMap { $0 }.joined(separator: " · ")
     }

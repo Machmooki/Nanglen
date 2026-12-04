@@ -2,9 +2,6 @@ import CoreMotion
 import SceneKit
 import UIKit
 
-/// Full-screen 360° viewer for an equirectangular (2:1) panorama photo.
-/// Drag to look around, pinch to zoom, or switch on motion to look around by moving the phone.
-/// The photo is mapped onto the inside of a sphere with the camera at its centre.
 final class PanoramaViewController: UIViewController {
     private let imageURL: URL
     private let placeName: String
@@ -31,7 +28,6 @@ final class PanoramaViewController: UIViewController {
 
     private static let defaultFieldOfView: CGFloat = 75
     private static let fieldOfViewRange: ClosedRange<CGFloat> = 35...100
-    /// SceneKit textures above this size fail on some devices; larger panoramas are scaled down.
     private nonisolated static let maxTextureWidth: CGFloat = 8_192
 
     init(imageURL: URL, placeName: String) {
@@ -75,7 +71,6 @@ final class PanoramaViewController: UIViewController {
         sphere.segmentCount = 96
         let material = SCNMaterial()
         material.lightingModel = .constant
-        // Draw the inside of the sphere, and flip horizontally so the photo isn't mirrored.
         material.cullMode = .front
         material.diffuse.contents = UIColor.black
         material.diffuse.wrapS = .repeat
@@ -228,7 +223,6 @@ final class PanoramaViewController: UIViewController {
         guard !usesMotion else { return }
         if gesture.state == .began { gestureStart = (yaw, pitch) }
         let translation = gesture.translation(in: sceneView)
-        // Scale drag speed with zoom so the photo moves roughly under the finger.
         let fieldOfView = Float(cameraNode.camera?.fieldOfView ?? Self.defaultFieldOfView)
         let radiansPerPoint = (fieldOfView * .pi / 180) / Float(max(sceneView.bounds.height, 1))
         yaw = gestureStart.yaw + Float(translation.x) * radiansPerPoint
@@ -268,7 +262,6 @@ final class PanoramaViewController: UIViewController {
             displayLink?.invalidate()
             displayLink = nil
             motionManager.stopDeviceMotionUpdates()
-            // Continue dragging from where the phone was pointing.
             yaw = cameraNode.eulerAngles.y
             pitch = min(max(cameraNode.eulerAngles.x, -Float.pi / 2 + 0.05), Float.pi / 2 - 0.05)
             applyLook()
@@ -280,11 +273,9 @@ final class PanoramaViewController: UIViewController {
         motionButton.accessibilityTraits = enabled ? [.button, .selected] : .button
     }
 
-    /// Reads the latest attitude on the main thread each frame (no background callbacks to synchronise).
     @objc private func motionTick() {
         guard let attitude = motionManager.deviceMotion?.attitude.quaternion else { return }
         let device = simd_quatf(ix: Float(attitude.x), iy: Float(attitude.y), iz: Float(attitude.z), r: Float(attitude.w))
-        // CoreMotion's "zero" is the phone lying flat; rotate so holding it upright looks at the horizon.
         let upright = simd_quatf(angle: -.pi / 2, axis: SIMD3<Float>(1, 0, 0))
         cameraNode.simdOrientation = upright * device
     }
@@ -307,7 +298,6 @@ final class PanoramaViewController: UIViewController {
         }
     }
 
-    /// Downloads and decodes off the main actor; large panoramas are scaled to a size SceneKit can use.
     @concurrent
     private nonisolated static func panoramaImage(at url: URL) async -> UIImage? {
         let data: Data?

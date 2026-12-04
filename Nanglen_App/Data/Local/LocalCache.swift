@@ -2,21 +2,16 @@ import Foundation
 import GRDB
 import os
 
-/// A cached card plus when it was fetched, so the UI can label stale data honestly.
 nonisolated struct CachedVenue: Hashable, Sendable {
     var venue: VenueSummary
     var cachedAt: Date
 }
 
-/// A cached public venue detail. Per-user fields are always empty (`isFavorite == false`,
-/// `isManagedByMe == false`, `myReview == nil`); callers fill what they know.
 nonisolated struct CachedVenueDetail: Hashable, Sendable {
     var detail: VenueDetail
     var cachedAt: Date
 }
 
-/// A value stored as a JSON payload. Bump `payloadVersion` whenever the encoded shape changes
-/// incompatibly: rows written with another version are deleted on read instead of being misread.
 nonisolated protocol LocalPayload: Codable, Sendable {
     static var payloadVersion: Int { get }
 }
@@ -33,7 +28,6 @@ nonisolated extension VenueSubmissionDraft: LocalPayload {
     static var payloadVersion: Int { 1 }
 }
 
-/// What `cached_venue_details` stores: the public part of `VenueDetail` only.
 nonisolated struct VenueDetailPayload: LocalPayload, Hashable {
     static var payloadVersion: Int { 1 }
 
@@ -66,7 +60,6 @@ nonisolated struct VenueDetailPayload: LocalPayload, Hashable {
         panoramaPath = detail.panoramaPath
     }
 
-    /// The detail with every per-user field cleared.
     var detail: VenueDetail {
         VenueDetail(summary: summary, description: description, websiteURL: websiteURL, phoneNumber: phoneNumber,
                     detailsSource: detailsSource, appleMapsID: appleMapsID, ratingDistribution: ratingDistribution,
@@ -80,16 +73,12 @@ nonisolated enum PendingUploadKind: String, Hashable, Sendable {
     case submissionPhoto = "submission_photo"
 }
 
-/// A photo whose review/submission was published but whose upload failed for a network reason.
 nonisolated struct PendingUpload: Hashable, Sendable {
     var id: UUID
     var userID: UUID
     var kind: PendingUploadKind
-    /// Review revision id or submission id the photo attaches to.
     var targetID: UUID
-    /// The reviewed venue, so the detail screen can refresh (nil for submissions).
     var venueID: UUID?
-    /// File name inside the pending-uploads directory.
     var fileName: String
     var mimeType: String
     var attempts: Int = 0
@@ -98,8 +87,6 @@ nonisolated struct PendingUpload: Hashable, Sendable {
     var createdAt: Date
 }
 
-/// GRDB-backed read cache, local drafts, photo outbox and small device state. Never authoritative:
-/// every write the user cares about goes to the backend first; the cache only mirrors confirmed server data.
 nonisolated final class LocalCache: Sendable {
     private let writer: any DatabaseWriter
     private static let logger = Logger(subsystem: "Mach.Nanglen-App", category: "LocalCache")
@@ -115,7 +102,6 @@ nonisolated final class LocalCache: Sendable {
         StatementArguments(values.map { Optional($0) })
     }
 
-    /// Decodes a payload, or returns nil when its version or shape doesn't match (the caller deletes the row).
     private static func decode<T: LocalPayload>(_ type: T.Type, payload: Data, version: Int) -> T? {
         guard version == T.payloadVersion else { return nil }
         return try? decoder.decode(T.self, from: payload)
@@ -131,7 +117,7 @@ nonisolated final class LocalCache: Sendable {
         guard !venues.isEmpty else { return }
         let rows = try venues.map { venue -> StatementArguments in
             var stored = venue
-            stored.distanceMeters = nil // distance depends on the origin; recomputed on read
+            stored.distanceMeters = nil
             stored.rankScore = nil
             let values: [any DatabaseValueConvertible] = [
                 venue.id.uuidString, venue.name, venue.category.rawValue, venue.coordinate.latitude,
@@ -155,8 +141,6 @@ nonisolated final class LocalCache: Sendable {
         }
     }
 
-    /// Bounded cache query for offline Explore. Filtering by radius uses a bounding box in SQL and
-    /// exact distance in Swift. Rows that can't be decoded are deleted; returned rows are marked as read.
     func cachedVenues(near origin: GeoPoint?, radiusMeters: Double, category: VenueCategory?, text: String?,
                       notOlderThan oldest: Date, limit: Int = 100, accessedAt now: Date = Date()) async throws -> [CachedVenue] {
         var conditions = ["cached_at >= ?"]
@@ -194,7 +178,6 @@ nonisolated final class LocalCache: Sendable {
         return Dictionary(venues.map { ($0.venue.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
-    /// Runs a `cached_venues` select, deletes rows with a stale payload and touches `last_accessed_at` of the rest.
     private func readVenues(sql: String, arguments: StatementArguments, accessedAt now: Date) async throws -> [CachedVenue] {
         let (venues, dropped) = try await writer.write { db -> ([CachedVenue], Int) in
             var valid: [CachedVenue] = []
@@ -224,7 +207,6 @@ nonisolated final class LocalCache: Sendable {
 
     // MARK: Venue details
 
-    /// Stores the public part of a detail. Per-user fields are never written.
     func storeVenueDetail(_ detail: VenueDetail, at date: Date) async throws {
         let data = try Self.encoder.encode(VenueDetailPayload(detail))
         try await writer.write { db in
@@ -239,7 +221,6 @@ nonisolated final class LocalCache: Sendable {
         }
     }
 
-    /// The cached detail if present, fresh enough and readable. An unreadable row is deleted.
     func cachedVenueDetail(id: UUID, notOlderThan oldest: Date, accessedAt now: Date = Date()) async throws -> CachedVenueDetail? {
         let key = id.uuidString
         let (result, dropped) = try await writer.write { db -> (CachedVenueDetail?, Bool) in
@@ -266,8 +247,6 @@ nonisolated final class LocalCache: Sendable {
         var details: Int
     }
 
-    /// Deletes cached rows older than `maxAge`, then keeps at most the given number of rows per table,
-    /// evicting the least recently read first. Drafts, favorites, uploads and `app_kv` are untouched.
     @discardableResult
     func prune(now: Date, maxAge: TimeInterval, maxVenues: Int, maxDetails: Int) async throws -> PruneResult {
         let oldest = now.addingTimeInterval(-maxAge)
@@ -317,7 +296,7 @@ nonisolated final class LocalCache: Sendable {
         }.compactMap(UUID.init(uuidString:))
     }
 
-    // MARK: Drafts (always scoped to one user)
+    // MARK: Drafts
 
     func saveDraft<T: LocalPayload>(_ value: T, key: String, userID: UUID, at date: Date = Date()) async throws {
         let data = try Self.encoder.encode(value)
@@ -328,7 +307,6 @@ nonisolated final class LocalCache: Sendable {
         }
     }
 
-    /// The user's draft, or nil. A draft of another payload version (or unreadable) is deleted.
     func draft<T: LocalPayload>(_ type: T.Type, key: String, userID: UUID) async throws -> T? {
         let user = userID.uuidString
         let (value, dropped) = try await writer.write { db -> (T?, Bool) in
@@ -369,7 +347,6 @@ nonisolated final class LocalCache: Sendable {
         }
     }
 
-    /// The user's uploads whose `next_attempt_at` has passed, oldest first.
     func dueUploads(userID: UUID, now: Date, limit: Int = 20) async throws -> [PendingUpload] {
         try await writer.read { db in
             try Row.fetchAll(db, sql: """
@@ -388,7 +365,6 @@ nonisolated final class LocalCache: Sendable {
         }
     }
 
-    /// Records a failed attempt and schedules the next one.
     func markUploadAttempt(id: UUID, error: String, nextAttemptAt: Date) async throws {
         try await writer.write { db in
             try db.execute(sql: "UPDATE pending_uploads SET attempts = attempts + 1, last_error = ?, next_attempt_at = ? WHERE id = ?",
@@ -402,7 +378,6 @@ nonisolated final class LocalCache: Sendable {
         }
     }
 
-    /// File names referenced by any user's queued upload.
     func allPendingUploadFileNames() async throws -> Set<String> {
         try await Set(writer.read { db in try String.fetchAll(db, sql: "SELECT local_path FROM pending_uploads") })
     }
@@ -419,8 +394,6 @@ nonisolated final class LocalCache: Sendable {
 
     // MARK: Per-user data
 
-    /// Deletes everything private to `userID` (drafts, cached favorites, pending uploads) in one transaction.
-    /// Returns the file names of the removed uploads so the caller can delete the files.
     @discardableResult
     func removeUserData(userID: UUID) async throws -> [String] {
         let user = userID.uuidString
@@ -433,7 +406,7 @@ nonisolated final class LocalCache: Sendable {
         }
     }
 
-    // MARK: App key-value (device state)
+    // MARK: App key-value
 
     func value<T: Decodable & Sendable>(_ type: T.Type, forKey key: String) throws -> T? {
         let data = try writer.read { db in
@@ -457,7 +430,6 @@ nonisolated final class LocalCache: Sendable {
 
     static let remoteConfigKey = V3ProductionHardening.remoteConfigKey
 
-    /// Synchronous on purpose: read once at launch, before the first screen, so it already uses server limits.
     func cachedRemoteConfig() -> RemoteConfigValues? {
         try? value(RemoteConfigValues.self, forKey: Self.remoteConfigKey)
     }
@@ -468,8 +440,6 @@ nonisolated final class LocalCache: Sendable {
 
     // MARK: Maintenance
 
-    /// "Clear cache": removes cached content and drafts. Device state (`app_kv`) and the photo outbox
-    /// (`pending_uploads`: photos of already-published content) are kept.
     func clearAll() async throws {
         try await writer.write { db in
             try db.execute(sql: "DELETE FROM cached_venues")

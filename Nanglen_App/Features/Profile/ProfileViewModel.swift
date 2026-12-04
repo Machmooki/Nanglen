@@ -1,13 +1,11 @@
 import UIKit
 
-/// Profile state. Role-specific entries come only from server-derived capabilities.
 final class ProfileViewModel {
     struct State: Equatable {
         var capabilities: UserCapabilities?
         var location: LocationAuthorization = .notDetermined
         var mode: BackendMode = .demo
         var errorMessage: String?
-        /// Signed URL of the current profile photo (resolved from `capabilities.avatarPath`).
         var avatarURL: URL?
         var isUploadingPhoto = false
     }
@@ -68,7 +66,6 @@ final class ProfileViewModel {
         }
     }
 
-    /// Signs the avatar path only when it changed (a new upload always gets a new path).
     private func resolveAvatar() async {
         let path = state.capabilities?.avatarPath
         guard path != resolvedAvatarPath else { return }
@@ -83,7 +80,6 @@ final class ProfileViewModel {
         if state.avatarURL == nil { resolvedAvatarPath = nil }
     }
 
-    /// Crops to a centred square, scales to 512 px and uploads. `nil` removes the photo.
     func setProfilePhoto(_ image: UIImage?) {
         guard !state.isUploadingPhoto else { return }
         let upload: PhotoUpload?

@@ -1,6 +1,5 @@
 import UIKit
 
-/// Reusable approved-venue card (PlaceCardCell.xib) used by Explore and Saved.
 final class PlaceCardCell: UITableViewCell {
     static let reuseIdentifier = "PlaceCardCell"
     static var nib: UINib { UINib(nibName: "PlaceCardCell", bundle: nil) }
@@ -18,7 +17,6 @@ final class PlaceCardCell: UITableViewCell {
     private var pillViews: [StatusPillView] = []
     private let coverView = RemoteImageView()
 
-    // UIView declares awakeFromNib nonisolated; nibs always load on the main thread.
     nonisolated override func awakeFromNib() {
         super.awakeFromNib()
         MainActor.assumeIsolated { setUp() }

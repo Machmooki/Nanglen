@@ -1,7 +1,5 @@
 import UIKit
 
-/// Profile (Storyboard `ProfileViewController`, a table view controller with prototype cells).
-/// Business/Admin rows appear only when the backend says so; the backend still enforces every action.
 final class ProfileViewController: UITableViewController, AppContainerConfigurable {
     private enum Segue {
         static let presentSignIn = "presentSignIn"
@@ -56,7 +54,6 @@ final class ProfileViewController: UITableViewController, AppContainerConfigurab
 
     private func rebuild() {
         let caps = state.capabilities
-        // Guests tap the card itself to verify their email; the explanation stays right under it.
         var result: [Section] = [Section(footer: caps?.isRegistered == true ? nil : L10n.Account.guestMessage, rows: [.header])]
         if caps?.isRegistered == true {
             result.append(Section(rows: [.photo, .editName]))
@@ -216,7 +213,6 @@ final class ProfileViewController: UITableViewController, AppContainerConfigurab
 
     // MARK: Profile photo
 
-    /// Registered users tapping their card: photo and name in one menu (same actions as the rows below).
     private func presentProfileMenu(from sourceView: UIView) {
         let hasPhoto = state.capabilities?.avatarPath != nil
         let sheet = UIAlertController(title: state.capabilities?.displayName, message: nil, preferredStyle: .actionSheet)
@@ -254,7 +250,6 @@ final class ProfileViewController: UITableViewController, AppContainerConfigurab
         present(sheet, animated: true)
     }
 
-    /// Camera or library (one photo).
     private func pickProfilePhoto(from sourceView: UIView) {
         photoPicker.present(from: self, sourceView: sourceView, limit: 1) { [weak self] images in
             guard let image = images.first else { return }
@@ -300,7 +295,6 @@ final class ProfileViewController: UITableViewController, AppContainerConfigurab
     }
 }
 
-/// Prototype cell in Main.storyboard (Profile header).
 final class ProfileHeaderCell: UITableViewCell {
     static let reuseIdentifier = "ProfileHeaderCell"
 
@@ -312,19 +306,16 @@ final class ProfileHeaderCell: UITableViewCell {
 
     var onAvatarTap: (() -> Void)?
     private let photoView = RemoteImageView()
-    /// "Tap to verify your email · Free" / "Tap to change your photo or name".
     private let hintLabel = UILabel()
     private let spinner = UIActivityIndicatorView(style: .medium)
     private let cameraBadge = UIImageView(image: UIImage(systemName: "camera.circle.fill"))
 
-    // UIView declares awakeFromNib nonisolated; nibs always load on the main thread.
     nonisolated override func awakeFromNib() {
         super.awakeFromNib()
         MainActor.assumeIsolated { setUp() }
     }
 
     private func setUp() {
-        // The whole card is a button: press feedback comes from setHighlighted, not the grey selection.
         selectionStyle = .none
         accessoryType = .disclosureIndicator
         hintLabel.apply(AppTypography.footnote, color: AppColors.primary)
@@ -338,7 +329,6 @@ final class ProfileHeaderCell: UITableViewCell {
         identifierLabel.apply(AppTypography.subheadlineEmphasized, color: AppColors.primary)
         sinceLabel.apply(AppTypography.footnote, color: AppColors.textTertiary)
 
-        // Profile photo sits on top of the symbol; the badge hints that the avatar is tappable.
         avatarView.clipsToBounds = true
         photoView.layer.cornerRadius = 0
         photoView.isHidden = true
@@ -412,7 +402,6 @@ final class ProfileHeaderCell: UITableViewCell {
         sinceLabel.isHidden = sinceLabel.text?.isEmpty ?? true
         let isRegistered = caps?.isRegistered == true
         hintLabel.text = isRegistered ? L10n.Profile.tapToEdit : L10n.Profile.tapToVerify
-        // One VoiceOver element: the card is a button (sign in for guests, profile menu for members).
         isAccessibilityElement = true
         accessibilityTraits = .button
         accessibilityLabel = [nameLabel.text, identifierLabel.text, sinceLabel.text].compactMap { $0 }.joined(separator: ", ")

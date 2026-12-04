@@ -1,7 +1,5 @@
 import UIKit
 
-/// Full-screen, swipeable photo viewer (review photos). Same paging pattern as `VenueHeroGalleryView`,
-/// with aspect-fit pages, double-tap / pinch to zoom, a counter and a close button.
 final class PhotoViewerViewController: UIViewController, UIScrollViewDelegate {
     private let urls: [URL]
     private let startIndex: Int
@@ -78,7 +76,6 @@ final class PhotoViewerViewController: UIViewController, UIScrollViewDelegate {
             counterChip.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -AppSpacing.l),
         ] + zoomViews.map { $0.widthAnchor.constraint(equalTo: pager.frameLayoutGuide.widthAnchor) })
 
-        // Swipe down to close, like Photos.
         let swipe = UISwipeGestureRecognizer(target: self, action: #selector(swipedDown))
         swipe.direction = .down
         view.addGestureRecognizer(swipe)
@@ -88,7 +85,6 @@ final class PhotoViewerViewController: UIViewController, UIScrollViewDelegate {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        // Jump to the tapped photo once the pages have a size.
         let target = CGFloat(currentPage) * pager.bounds.width
         if pager.bounds.width > 0, abs(pager.contentOffset.x - target) > 1, !pager.isDragging, !pager.isDecelerating {
             pager.contentOffset = CGPoint(x: target, y: 0)
@@ -121,7 +117,6 @@ final class PhotoViewerViewController: UIViewController, UIScrollViewDelegate {
     }
 }
 
-/// One zoomable, aspect-fit page.
 private final class ZoomingImageView: UIScrollView, UIScrollViewDelegate {
     private let imageView = RemoteImageView()
 

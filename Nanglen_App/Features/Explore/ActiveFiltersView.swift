@@ -1,7 +1,5 @@
 import UIKit
 
-/// Shows each active filter as a removable chip ("Quiet ✕", "4★ & up ✕") plus "Clear all",
-/// so people always see why results changed and can undo any filter with one tap.
 final class ActiveFiltersView: UIView {
     var onRemove: ((VenueFilter.Item) -> Void)?
     var onClearAll: (() -> Void)?

@@ -1,9 +1,5 @@
 import Foundation
 
-/// Free identity upgrade: verify an email with a 6-digit code.
-/// - `link`: Guest → Registered on this device, keeping the same user id (favorites stay).
-/// - `signIn`: the email already has an account (e.g. another phone) → explicit switch to it.
-/// Codes are verified by the auth backend; the app never verifies codes itself.
 final class SignInViewModel {
     enum Mode: Equatable { case link, signIn }
 
@@ -21,7 +17,6 @@ final class SignInViewModel {
     }
 
     enum Prompt: Equatable {
-        /// The email already has a Nanglen account; ask before switching to it.
         case accountExists(email: String)
     }
 
@@ -46,7 +41,6 @@ final class SignInViewModel {
         }
     }
 
-    /// User chose to sign in to the existing account instead of linking.
     func signInInstead(email: String) {
         run { [self] in
             try await session.requestEmailSignIn(email: email)

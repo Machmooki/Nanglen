@@ -1,6 +1,5 @@
 import Foundation
 
-/// Kind of place (controlled vocabulary shared with the backend enum `venue_category`).
 nonisolated enum VenueCategory: String, Codable, CaseIterable, Hashable, Sendable {
     case cafe
     case library
@@ -9,7 +8,6 @@ nonisolated enum VenueCategory: String, Codable, CaseIterable, Hashable, Sendabl
     case other
 }
 
-/// Publication/operational status of a canonical venue.
 nonisolated enum VenueStatus: String, Codable, Hashable, Sendable {
     case active
     case temporarilyClosed = "temporarily_closed"
@@ -19,15 +17,12 @@ nonisolated enum VenueStatus: String, Codable, Hashable, Sendable {
     var acceptsReviews: Bool { self == .active || self == .temporarilyClosed }
 }
 
-/// A latitude/longitude pair with no framework dependency, so domain logic
-/// stays testable without CoreLocation.
 nonisolated struct GeoPoint: Hashable, Sendable, Codable {
     var latitude: Double
     var longitude: Double
 
     var isValid: Bool { (-90...90).contains(latitude) && (-180...180).contains(longitude) }
 
-    /// Great-circle distance in meters (haversine).
     func distance(to other: GeoPoint) -> Double {
         let earthRadius = 6_371_008.8
         let lat1 = latitude * .pi / 180
@@ -39,19 +34,16 @@ nonisolated struct GeoPoint: Hashable, Sendable, Codable {
     }
 }
 
-/// The area a search runs in (usually the visible map region).
 nonisolated struct SearchRegion: Hashable, Sendable {
     var center: GeoPoint
     var latitudeDelta: Double
     var longitudeDelta: Double
 
-    /// Approximate radius covering the region, used for server-side radius filtering.
     var radiusMeters: Double {
         let corner = GeoPoint(latitude: center.latitude + latitudeDelta / 2, longitude: center.longitude + longitudeDelta / 2)
         return max(300, center.distance(to: corner))
     }
 
-    /// Region centred on a point with a radius in meters.
     static func around(_ center: GeoPoint, radiusMeters: Double) -> SearchRegion {
         let latDelta = (radiusMeters * 2) / 111_000
         let lonDelta = (radiusMeters * 2) / max(111_000 * cos(center.latitude * .pi / 180), 1)
@@ -59,8 +51,6 @@ nonisolated struct SearchRegion: Hashable, Sendable {
     }
 }
 
-/// Plain average + count shown to people. `average` is nil when there are no reviews —
-/// the UI then says "No reviews yet" instead of 0.0.
 nonisolated struct RatingSummary: Hashable, Sendable, Codable {
     var reviewCount: Int
     var average: Double?
@@ -70,8 +60,6 @@ nonisolated struct RatingSummary: Hashable, Sendable, Codable {
     var hasReviews: Bool { reviewCount > 0 && average != nil }
 }
 
-/// Compact approved-venue card used by Explore, Saved and the map.
-/// Never contains full review history (fetched only on Venue Detail).
 nonisolated struct VenueSummary: Identifiable, Hashable, Sendable, Codable {
     var id: UUID
     var name: String
@@ -80,25 +68,19 @@ nonisolated struct VenueSummary: Identifiable, Hashable, Sendable, Codable {
     var coordinate: GeoPoint
     var status: VenueStatus
     var rating: RatingSummary
-    /// Up to three most-selected community tag slugs (user impressions, not facts).
     var topTags: [String]
     var coverPath: String?
-    /// Server-computed distance from the search origin, if one was given.
     var distanceMeters: Double?
-    /// Server/ranker score for "relevance" ordering; not displayed.
     var rankScore: Double?
 }
 
-/// Full detail for one approved venue.
 nonisolated struct VenueDetail: Hashable, Sendable {
     var summary: VenueSummary
     var description: String?
-    /// Official details are present only when their source is known.
     var websiteURL: URL?
     var phoneNumber: String?
     var detailsSource: String?
     var appleMapsID: String?
-    /// Counts for 1…5 stars (index 0 = 1 star). Nil when there are no reviews.
     var ratingDistribution: [Int]?
     var lastReviewAt: Date?
     var tagCounts: [TagCount]
@@ -106,7 +88,6 @@ nonisolated struct VenueDetail: Hashable, Sendable {
     var isFavorite: Bool
     var isManagedByMe: Bool
     var myReview: MyReview?
-    /// Storage path of an equirectangular (2:1) 360° photo of the place, when the team or owner added one.
     var panoramaPath: String? = nil
 
     var id: UUID { summary.id }
@@ -117,8 +98,6 @@ nonisolated struct TagCount: Hashable, Sendable, Codable {
     var count: Int
 }
 
-/// A place returned by Apple MapKit. It is only a *candidate*: it never becomes a
-/// Nanglen venue without an Admin-approved submission.
 nonisolated struct PlaceCandidate: Hashable, Sendable {
     var externalPlaceID: String
     var name: String
@@ -130,11 +109,8 @@ nonisolated struct PlaceCandidate: Hashable, Sendable {
     var websiteURL: String?
 
     var coordinate: GeoPoint { GeoPoint(latitude: latitude, longitude: longitude) }
-    /// True when MapKit gave a real Apple Maps identifier (usable as a provider reference).
     var hasProviderIdentifier: Bool { !externalPlaceID.hasPrefix("geo:") }
 
-    /// Stable identifier used when the provider has no identifier of its own:
-    /// normalized name + coordinate rounded to ~11 m.
     static func fallbackIdentifier(name: String, latitude: Double, longitude: Double) -> String {
         let normalized = name
             .lowercased()
@@ -145,7 +121,6 @@ nonisolated struct PlaceCandidate: Hashable, Sendable {
     }
 }
 
-/// What the user asked Explore for. Filters stay optional and permissive.
 nonisolated struct VenueSearchQuery: Hashable, Sendable {
     var text: String = ""
     var origin: GeoPoint?
@@ -164,13 +139,9 @@ nonisolated struct VenueFilter: Hashable, Sendable {
     }
 
     var sort: Sort = .relevance
-    /// Search radius in meters (slider; range and default come from the server config).
     var distanceMeters: Double
-    /// The default this filter was created with, so "active" and "remove" don't need the config.
     var defaultDistanceMeters: Double
-    /// Minimum average rating, `nil` = any. Steps come from the server config (e.g. 0.5).
     var minimumRating: Double?
-    /// "Good for" community tags; a venue must have each tag chosen by visitors.
     var tags: Set<String> = []
     var reviewedOnly = false
 
@@ -179,24 +150,20 @@ nonisolated struct VenueFilter: Hashable, Sendable {
         distanceMeters = defaultDistanceMeters
     }
 
-    /// Default filter for the current server limits.
     init(limits: AppConfiguration.FilterLimits) {
         self.init(defaultDistanceMeters: limits.distanceDefaultMeters)
     }
 
     static let `default` = VenueFilter()
-    /// Tags offered as filters (positive "good for" impressions; "expensive" is not a filter).
     static let goodForTags = ["study_friendly", "work_friendly", "pet_friendly", "quiet", "good_wifi", "power_outlets",
                               "comfortable_seating", "good_lighting", "good_value", "lively"]
 
     var isDistanceDefault: Bool { abs(distanceMeters - defaultDistanceMeters) < 1 }
 
-    /// Number of non-default choices, shown as a badge on the filter button.
     var activeCount: Int {
         tags.count + [sort != .relevance, !isDistanceDefault, minimumRating != nil, reviewedOnly].filter { $0 }.count
     }
 
-    /// Active choices in display order, for removable summary chips.
     enum Item: Hashable, Sendable {
         case tag(String), minimumRating, reviewedOnly, distance, sort
     }
@@ -220,12 +187,10 @@ nonisolated struct VenueFilter: Hashable, Sendable {
         }
     }
 
-    /// Everything back to defaults, keeping the configured default distance.
     mutating func reset() {
         self = VenueFilter(defaultDistanceMeters: defaultDistanceMeters)
     }
 
-    /// Local check used for cached/offline results (server applies the authoritative filter).
     func matches(_ venue: VenueSummary) -> Bool {
         if let minimum = minimumRating, (venue.rating.average ?? 0) < minimum { return false }
         if reviewedOnly, !venue.rating.hasReviews { return false }

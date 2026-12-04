@@ -2,9 +2,6 @@ import Foundation
 import Supabase
 import os
 
-/// Reads `Supabase.plist` (URL + anon/publishable key) from the app bundle, or the
-/// `SUPABASE_URL` / `SUPABASE_ANON_KEY` environment variables. The anon key is public by design;
-/// the service-role key must never be placed in the app.
 nonisolated struct SupabaseConfiguration: Sendable {
     var url: URL
     var anonKey: String
@@ -22,18 +19,14 @@ nonisolated struct SupabaseConfiguration: Sendable {
         return make(rawURL: rawURL, rawKey: rawKey)
     }
 
-    /// Validates values and rejects placeholders and secret keys.
     static func make(rawURL: String, rawKey: String) -> SupabaseConfiguration? {
         let key = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = normalizedBaseURL(rawURL), !key.isEmpty, !key.hasPrefix("YOUR_"),
-              // A secret / service_role key must never ship in the app.
               !key.hasPrefix("sb_secret_"), !isServiceRoleJWT(key)
         else { return nil }
         return SupabaseConfiguration(url: url, anonKey: key)
     }
 
-    /// Accepts "https://<ref>.supabase.co", tolerating a trailing "/" or a pasted "/rest/v1/" suffix.
-    /// Requires https (http only for localhost development).
     static func normalizedBaseURL(_ raw: String) -> URL? {
         var value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         while value.hasSuffix("/") { value.removeLast() }
@@ -60,8 +53,6 @@ nonisolated struct SupabaseConfiguration: Sendable {
     }
 }
 
-/// Production backend: Supabase Auth (anonymous Guest → phone-linked Registered), PostgREST RPCs
-/// guarded by RLS and SECURITY DEFINER functions, and private Storage buckets.
 final class SupabaseBackend: NanglenBackend {
     let mode: BackendMode
     private let client: SupabaseClient
@@ -105,8 +96,6 @@ final class SupabaseBackend: NanglenBackend {
     nonisolated private static let authLogger = Logger(subsystem: "Mach.Nanglen-App", category: "Auth")
     nonisolated private static let mediaLogger = Logger(subsystem: "Mach.Nanglen-App", category: "Media")
 
-    /// GoTrue answers 500 `unexpected_failure` with e.g. "Error sending email change email" or the raw
-    /// SMTP reply ("535 5.7.8 Username and Password not accepted") when the code email can't be sent.
     static func isEmailDeliveryFailure(_ message: String) -> Bool {
         let lower = message.lowercased()
         return lower.contains("error sending") || lower.contains("smtp") || lower.contains("5.7.8")
@@ -124,8 +113,6 @@ final class SupabaseBackend: NanglenBackend {
                 if code == .userNotFound || code == .otpDisabled { return BackendError.notFound }
                 if code == .overEmailSendRateLimit { return BackendError.rateLimited }
                 if code == .otpExpired || message.localizedCaseInsensitiveContains("token") { return BackendError.invalidOTP }
-                // Shown in the Xcode console so a server-side cause (e.g. SMTP login refused) isn't hidden
-                // behind the generic message.
                 authLogger.error("Auth API error \(code.rawValue, privacy: .public): \(message)")
                 if isEmailDeliveryFailure(message) { return BackendError.emailNotSent }
                 return BackendError.server(message)
@@ -171,8 +158,6 @@ final class SupabaseBackend: NanglenBackend {
 
     func requestEmailLink(email: String) async throws {
         do {
-            // For an anonymous user this links an email identity to the SAME user id after the code is verified.
-            // The "Change email address" template must contain {{ .Token }} (see supabase/templates/email_otp.html).
             try await client.auth.update(user: UserAttributes(email: email))
         } catch {
             throw Self.map(error)
@@ -190,7 +175,6 @@ final class SupabaseBackend: NanglenBackend {
 
     func requestEmailSignIn(email: String) async throws {
         do {
-            // Existing accounts only: never creates a second account by accident.
             try await client.auth.signInWithOTP(email: email, shouldCreateUser: false)
         } catch {
             throw Self.map(error)
@@ -207,7 +191,6 @@ final class SupabaseBackend: NanglenBackend {
 
     func deleteAccount() async throws {
         do {
-            // The Edge Function derives the user from this session's JWT and uses the service role server-side.
             try await client.functions.invoke("delete-account", options: FunctionInvokeOptions(method: .post))
         } catch let error as FunctionsError {
             if case let .httpError(code, _) = error, code == 409 { throw BackendError.deletionBlocked }
@@ -227,8 +210,6 @@ final class SupabaseBackend: NanglenBackend {
         var previous_path: String?
     }
 
-    /// Upload first, then `set_my_avatar` checks the caller owns the object. The old file is deleted afterwards
-    /// (best effort: a leftover file is private to its owner and is removed with the account).
     func updateAvatar(_ photo: PhotoUpload?) async throws {
         let bucket = client.storage.from(MediaBucket.avatar.rawValue)
         let change: AvatarChange
@@ -326,7 +307,6 @@ final class SupabaseBackend: NanglenBackend {
     func setFavorite(venueID: UUID, isFavorite: Bool) async throws {
         do {
             if isFavorite {
-                // user_id defaults to auth.uid() server-side; RLS rejects anything else.
                 try await client.from("favorites").upsert(["venue_id": venueID], onConflict: "user_id,venue_id", ignoreDuplicates: true).execute()
             } else {
                 try await client.from("favorites").delete().eq("venue_id", value: venueID).execute()
@@ -389,10 +369,8 @@ final class SupabaseBackend: NanglenBackend {
         try await rpcVoid("flag_review", FlagParams(p_review_id: id, p_reason: reason.rawValue, p_note: note))
     }
 
-    /// Uploads to '<parent>/<uuid>.<ext>' — the only shape Storage RLS and attach RPCs accept.
     private func uploadPhoto(_ photo: PhotoUpload, parent: UUID, bucket: MediaBucket) async throws -> String {
         do {
-            // '<parent>/<random>.<ext>': no auth user id in public paths. Storage RLS checks parent ownership.
             let path = "\(parent.uuidString.lowercased())/\(UUID().uuidString.lowercased()).\(photo.fileExtension)"
             try await client.storage.from(bucket.rawValue).upload(path, data: photo.data, options: FileOptions(contentType: photo.mimeType, upsert: false))
             return path
@@ -403,8 +381,6 @@ final class SupabaseBackend: NanglenBackend {
         }
     }
 
-    /// Storage answers carry an HTTP status: 4xx are rejections (retrying won't help), the rest are server-side.
-    /// The photo outbox relies on this split to decide between retrying and giving up.
     nonisolated static func mapStorage(_ error: StorageError) -> BackendError {
         switch error.statusCode.flatMap(Int.init) {
         case 429: .rateLimited
@@ -468,8 +444,6 @@ final class SupabaseBackend: NanglenBackend {
         return rows.map(\.model)
     }
 
-    /// The RPC checks ownership and `needs_changes`, deletes the row and returns the path; the Storage object is
-    /// then removed with the owner's own policy. A failed object delete only leaves an unreferenced file.
     func removeSubmissionPhoto(id: UUID) async throws {
         let path: String = try await rpc("remove_submission_media", ["p_media_id": id])
         do {
@@ -479,7 +453,7 @@ final class SupabaseBackend: NanglenBackend {
         }
     }
 
-    // MARK: AdminRemote (each RPC re-checks Admin on the server)
+    // MARK: AdminRemote
 
     func adminSubmissions(status: SubmissionStatus) async throws -> [AdminSubmissionRow] {
         let rows: [AdminSubmissionDTO] = try await rpc("admin_list_venue_submissions", ["p_status": status.rawValue])

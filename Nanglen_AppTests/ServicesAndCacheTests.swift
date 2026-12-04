@@ -82,7 +82,6 @@ struct ReviewServiceTests {
     }
 }
 
-/// Venue search through the repository: offline falls back to cache and labels it.
 @MainActor
 struct VenueRepositoryTests {
     final class OfflineRemote: VenueRemote {
@@ -136,8 +135,6 @@ struct LocalCacheTests {
         #expect(try await cache.cachedFavoriteIDs(userID: UUID()).isEmpty)
     }
 
-    /// Regression: a v1 database with check-ins/favorites must migrate to v2 without FK failures,
-    /// keeping the legacy rows untouched. (v3 later drops them; see `LocalStorageV3Tests`.)
     @Test func v1DatabaseWithLegacyRowsMigratesToV2() throws {
         let path = FileManager.default.temporaryDirectory.appendingPathComponent("nanglen-v1-\(UUID().uuidString).sqlite").path
         defer { try? FileManager.default.removeItem(atPath: path) }
@@ -163,7 +160,6 @@ struct LocalCacheTests {
 
 @MainActor
 struct PhotoPrivacyTests {
-    /// Uploaded photos are re-rendered, so camera metadata (including GPS) never leaves the device.
     @Test func encodedPhotoHasNoLocationMetadata() throws {
         let image = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 30)).image { context in
             UIColor.systemTeal.setFill()

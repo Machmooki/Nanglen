@@ -1,8 +1,5 @@
 import Foundation
 
-// Wire formats for the Supabase RPCs (snake_case, exactly as the SQL functions name them).
-// Dates arrive as ISO-8601 strings and are parsed explicitly to stay decoder-agnostic.
-
 // MARK: - Params
 
 nonisolated struct SearchParams: Encodable, Sendable {
@@ -191,7 +188,6 @@ nonisolated struct VenueDetailDTO: Decodable, Sendable {
     var is_favorite: Bool
     var is_managed_by_me: Bool
     var my_review: MyReviewDTO?
-    /// Added by migration 20261116000100; older servers omit it.
     var panorama_path: String?
 
     var model: VenueDetail {

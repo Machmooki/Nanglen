@@ -1,9 +1,6 @@
 import Foundation
 import MapKit
 
-/// Apple MapKit local search. MapKit only knows names, addresses, categories
-/// and contact info — crowd, noise, seats, Wi-Fi and outlets are never
-/// inferred here; they come exclusively from local reports.
 final class MapKitPlaceSearchProvider: PlaceSearchProvider {
     private struct CacheKey: Hashable {
         var kind: String
@@ -42,7 +39,6 @@ final class MapKitPlaceSearchProvider: PlaceSearchProvider {
         var collected: [PlaceCandidate] = []
         var lastError: Error?
         var anySucceeded = false
-        // Run requests concurrently; tolerate partial failures.
         await withTaskGroup(of: Result<[PlaceCandidate], Error>.self) { group in
             for query in queries {
                 group.addTask { await Self.run(query, region: region) }
@@ -59,7 +55,6 @@ final class MapKitPlaceSearchProvider: PlaceSearchProvider {
         }
         try Task.checkCancellation()
         if !anySucceeded, let lastError {
-            // MKError.placemarkNotFound just means "nothing here".
             if (lastError as? MKError)?.code == .placemarkNotFound { return [] }
             throw lastError
         }
@@ -70,7 +65,6 @@ final class MapKitPlaceSearchProvider: PlaceSearchProvider {
 
     // MARK: Discovery plan
 
-    /// Sendable description of one MapKit request.
     nonisolated enum DiscoveryQuery: Sendable, Hashable {
         case pointsOfInterest([String])
         case text(String, hint: VenueCategory)

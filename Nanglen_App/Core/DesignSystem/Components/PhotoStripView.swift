@@ -1,12 +1,9 @@
 import UIKit
 import UniformTypeIdentifiers
 
-/// Horizontal row of photo thumbnails (new local picks and/or photos already uploaded) plus an "add" tile.
 final class PhotoStripView: UIView {
     enum Item: Equatable {
-        /// Picked on this device, not uploaded yet.
         case local(UIImage)
-        /// Already on the server (signed URL; `nil` while it is being resolved).
         case remote(URL?)
     }
 
@@ -14,7 +11,6 @@ final class PhotoStripView: UIView {
     var onAdd: (() -> Void)?
     var onRemove: ((Int) -> Void)?
     private(set) var items: [Item] = []
-    /// The "add" tile, e.g. to anchor an action sheet.
     private(set) var addButton: UIView?
     private let stack = UIStackView()
     private let scroll = UIScrollView()
@@ -52,7 +48,6 @@ final class PhotoStripView: UIView {
         render()
     }
 
-    /// Room left for new photos.
     var remainingCount: Int { max(0, maximumCount - items.count) }
 
     func setImages(_ images: [UIImage]) {
@@ -144,7 +139,6 @@ final class PhotoStripView: UIView {
     }
 }
 
-/// Re-encodes picked images to JPEG under the upload limit (MIME/size enforced again by the server).
 enum PhotoEncoder {
     static func upload(from image: UIImage, maxBytes: Int = 5 * 1_024 * 1_024, maxDimension: CGFloat = 2_048) -> PhotoUpload? {
         let scale = min(1, maxDimension / max(image.size.width, image.size.height))

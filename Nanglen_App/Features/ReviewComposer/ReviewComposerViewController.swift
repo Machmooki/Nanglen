@@ -1,6 +1,5 @@
 import UIKit
 
-/// Review composer (Storyboard scene `ReviewComposerViewController`, presented in a navigation sheet).
 final class ReviewComposerViewController: UIViewController {
     @IBOutlet private weak var scrollView: UIScrollView!
     @IBOutlet private weak var venueNameLabel: UILabel!
@@ -62,7 +61,6 @@ final class ReviewComposerViewController: UIViewController {
         purposeChips.configure(items: VisitPurpose.allCases.map { .init(id: $0.rawValue, title: $0.title, symbol: $0.symbol) },
                                selection: Set([viewModel.state.draft.purpose?.rawValue].compactMap { $0 }))
         purposeChips.onChange = { [weak self] selection in self?.viewModel?.setPurpose(selection.first) }
-        // No "pick up to N" rule for reviewers: the limit equals the catalog size (server setting review_max_tags).
         let maxTags = viewModel.configuration.reviewMaxTags
         tagsChips.maximumSelection = maxTags >= ReviewTag.catalog.count ? nil : maxTags
         tagsChips.configure(items: ReviewTag.catalog.map { .init(id: $0.slug, title: $0.title, symbol: $0.symbol) },

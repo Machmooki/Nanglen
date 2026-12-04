@@ -1,31 +1,11 @@
-//
-//  SplashView.swift
-//  Nanglen_App
-//
-//  Animated launch splash: the logo writes itself like handwriting, then the splash fades into the app.
-//
-
 import UIKit
 
-/// Full-screen splash that SceneDelegate puts on top of the window at launch.
-///
-/// The finished image is always the exact logo shape (`SplashLogo.fill`, filled with `AppColors.primary`).
-/// It is revealed through a mask of four thick, round-capped strokes whose `strokeEnd` animates 0 → 1,
-/// so the strokes act like a pen: first the "u", then the three sparks flicking outwards.
-///
-/// The first frame is plain `AppColors.background`, the same as LaunchScreen.storyboard,
-/// so the handoff from the system launch screen is invisible.
 final class SplashView: UIView {
-    /// On-screen width of the finished logo, in points.
     private static let logoWidth: CGFloat = 120
 
-    /// Logo-sized layer centred in the view; the settle pulse scales it around the logo's centre.
     private let logoContainer = CALayer()
-    /// Holds the artwork in its 1024 × 1024 design space, scaled down to `logoWidth`.
     private let artworkLayer = CALayer()
-    /// The exact logo shape in the brand colour.
     private let fillLayer = CAShapeLayer()
-    /// Mask over `fillLayer`: only what the pen has drawn so far is visible.
     private let penLayer = CALayer()
     private let strokeLayers: [CAShapeLayer]
 
@@ -38,7 +18,7 @@ final class SplashView: UIView {
             layer.lineJoin = .round
             layer.strokeColor = UIColor.white.cgColor
             layer.fillColor = nil
-            layer.strokeEnd = 0 // nothing is drawn until the intro starts
+            layer.strokeEnd = 0
             return layer
         }
         super.init(frame: frame)
@@ -52,14 +32,12 @@ final class SplashView: UIView {
 
     private func setUp() {
         backgroundColor = AppColors.background
-        // Blocks taps while the splash covers the app; VoiceOver skips it (it is decoration only).
         accessibilityElementsHidden = true
 
         let bounds = SplashLogo.bounds
         let scale = Self.logoWidth / bounds.width
         logoContainer.bounds = CGRect(x: 0, y: 0, width: bounds.width * scale, height: bounds.height * scale)
 
-        // Map the logo's bounding box onto the container: artwork point p lands at position + scale * p.
         artworkLayer.bounds = CGRect(x: 0, y: 0, width: SplashLogo.canvasSize, height: SplashLogo.canvasSize)
         artworkLayer.anchorPoint = .zero
         artworkLayer.position = CGPoint(x: -bounds.minX * scale, y: -bounds.minY * scale)
@@ -89,7 +67,6 @@ final class SplashView: UIView {
         CATransaction.commit()
     }
 
-    /// CGColors don't follow Light/Dark Mode on their own, so re-resolve them for the current traits.
     private func updateColors() {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -99,8 +76,6 @@ final class SplashView: UIView {
 
     // MARK: Animation
 
-    /// Plays the intro and returns once the logo is complete and has settled (including the short hold).
-    /// With Reduce Motion on, the finished logo is shown at once and held briefly instead.
     func playIntro() async {
         if UIAccessibility.isReduceMotionEnabled {
             showFinishedLogo()
@@ -109,7 +84,6 @@ final class SplashView: UIView {
         }
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             CATransaction.begin()
-            // Fires when every animation added below has finished, including the delayed ones.
             CATransaction.setCompletionBlock { continuation.resume() }
             addIntroAnimations()
             CATransaction.commit()
@@ -117,9 +91,8 @@ final class SplashView: UIView {
         try? await Task.sleep(for: .seconds(Timing.hold))
     }
 
-    /// Fades the splash out and removes it from the window.
     func dismiss() async {
-        isUserInteractionEnabled = false // let the first taps through to the app while fading
+        isUserInteractionEnabled = false
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             UIView.animate(withDuration: Timing.fadeOut, delay: 0, options: [.curveEaseOut, .beginFromCurrentState]) {
                 self.alpha = 0
@@ -147,7 +120,6 @@ final class SplashView: UIView {
             draw.beginTime = now + stroke.begin
             draw.duration = stroke.duration
             draw.timingFunction = stroke.timing
-            // The model value is already the final one; `.backwards` holds 0 until this stroke begins.
             draw.fillMode = .backwards
             strokeLayer.add(draw, forKey: "draw")
         }
@@ -160,7 +132,6 @@ final class SplashView: UIView {
         pulse.duration = Timing.pulseDuration
         logoContainer.add(pulse, forKey: "settle")
 
-        // Set the model values last, so the layers never flash back to an unfinished state.
         CATransaction.setDisableActions(true)
         strokeLayers.forEach { $0.strokeEnd = 1 }
     }
@@ -177,21 +148,17 @@ final class SplashView: UIView {
 
 // MARK: - Artwork
 
-/// The logo artwork in its 1024 × 1024 design space (y grows downwards, like UIKit).
 private enum SplashLogo {
     static let canvasSize: CGFloat = 1024
 
-    /// One pen stroke of the reveal mask, drawn in array order.
     struct Stroke {
         let path: CGPath
         let lineWidth: CGFloat
-        /// Seconds from the start of the intro.
         let begin: CFTimeInterval
         let duration: CFTimeInterval
         let timing: CAMediaTimingFunction
     }
 
-    /// The exact logo shape: the "u" plus three sparks.
     static let fill = SVGPathParser.path(from: """
         M647.8,868.4C673.6,863.2 695.3,842.4 702.7,816.0C704.4,809.8 704.5,798.3 704.5,579.0L704.5,348.5L702.2,340.5\
         C682.4,272.3 588.1,270.2 565.2,337.5L562.5,345.5L561.9,504.0C561.5,622.0 561.1,663.8 560.2,667.4\
@@ -214,21 +181,16 @@ private enum SplashLogo {
         C598.9,222.1 599.2,230.3 600.5,234.8C606.7,256.0 629.6,266.4 649.6,257.1Z
         """)
 
-    /// Tight bounding box of `fill` (control points excluded), used to size and centre the logo.
     static let bounds = fill.boundingBoxOfPath
 
-    /// The pen. Together the strokes cover every point of `fill`, so the end result is the exact logo.
     static let strokes: [Stroke] = {
         let writing = CAMediaTimingFunction(controlPoints: 0.65, 0, 0.35, 1)
         let flick = CAMediaTimingFunction(controlPoints: 0.33, 1, 0.68, 1)
         return [
-            // The "u": down the left stem, round the bowl, up to the top of the right stem,
-            // then back down to the tail, like writing a u by hand.
             Stroke(path: SVGPathParser.path(from: """
                 M307,358 L307,675 C307,752 360,792 440,792 C492,792 528,774 553,742 \
                 C578,710 633,700 633,620 L633,358 L633,798
                 """), lineWidth: 170, begin: 0.15, duration: 1.30, timing: writing),
-            // Sparks, each drawn from its inner end outwards so it flicks out.
             Stroke(path: SVGPathParser.path(from: "M634,226 L633,152"), lineWidth: 96, begin: 1.50, duration: 0.26, timing: flick),
             Stroke(path: SVGPathParser.path(from: "M735,251 L787,199"), lineWidth: 96, begin: 1.62, duration: 0.26, timing: flick),
             Stroke(path: SVGPathParser.path(from: "M770,353 L838,334"), lineWidth: 96, begin: 1.74, duration: 0.26, timing: flick),
@@ -236,7 +198,6 @@ private enum SplashLogo {
     }()
 }
 
-/// Minimal SVG path-data parser for the absolute `M`, `L`, `C` and `Z` commands the logo artwork uses.
 private enum SVGPathParser {
     private enum Token {
         case command(Character)
@@ -269,7 +230,7 @@ private enum SVGPathParser {
             switch command {
             case "M":
                 path.move(to: nextPoint())
-                command = "L" // further coordinate pairs after M are implicit line-tos
+                command = "L"
             case "L":
                 path.addLine(to: nextPoint())
             case "C":
@@ -306,7 +267,7 @@ private enum SVGPathParser {
             case "M", "L", "C", "Z":
                 flushNumber()
                 tokens.append(.command(character))
-            default: // separators: commas and whitespace
+            default:
                 flushNumber()
             }
         }

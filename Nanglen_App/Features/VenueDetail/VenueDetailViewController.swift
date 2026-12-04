@@ -1,8 +1,6 @@
 import MapKit
 import UIKit
 
-/// Venue detail (Storyboard scene `VenueDetailViewController`). Fixed layout lives in the storyboard;
-/// review cards, tag pills and info rows are added at runtime.
 final class VenueDetailViewController: UIViewController {
     private enum Segue {
         static let presentReviewComposer = "presentReviewComposer"
@@ -40,7 +38,6 @@ final class VenueDetailViewController: UIViewController {
     private let heroGallery = VenueHeroGalleryView()
     private let offlineBanner = UIView()
     private let offlineBannerLabel = UILabel()
-    /// Apple Maps Look Around scene at the venue; used for 360° when the place has no 360° photo of its own.
     private var lookAroundScene: MKLookAroundScene?
     private var lookAroundRequestedFor: UUID?
 
@@ -99,7 +96,6 @@ final class VenueDetailViewController: UIViewController {
         setUpHeroAndMap()
     }
 
-    /// Photos become the hero at the top; the map moves down into the place-info section.
     private func setUpHeroAndMap() {
         guard let content = heroMapView.superview as? UIStackView else { return }
         heroGallery.onShow360 = { [weak self] in self?.show360() }
@@ -109,7 +105,6 @@ final class VenueDetailViewController: UIViewController {
 
         guard let infoSection = infoStackView.superview as? UIStackView,
               let index = infoSection.arrangedSubviews.firstIndex(of: infoStackView) else { return }
-        // The outlet is weak: keep a strong reference while the map changes parent.
         let map: MKMapView = heroMapView
         content.removeArrangedSubview(map)
         infoSection.insertArrangedSubview(map, at: index + 1)
@@ -121,7 +116,6 @@ final class VenueDetailViewController: UIViewController {
         map.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(mapTapped)))
     }
 
-    /// Offline label styled like Explore's banner, at the top of the content.
     private func setUpOfflineBanner(in content: UIStackView) {
         AppStyles.card(offlineBanner, radius: AppRadius.control)
         offlineBanner.backgroundColor = StatusTone.warning.background
@@ -178,8 +172,6 @@ final class VenueDetailViewController: UIViewController {
         }
 
         renderGallery(state)
-        // Facilities: just what the place has, without how many visitors said so.
-        // "Expensive" is a price impression, not a facility, so it isn't listed here.
         let tags = Array((state.detail?.tagCounts ?? []).filter { $0.slug != "expensive" }.prefix(8))
         let tagKey = tags.map(\.slug)
         if tagKey != renderedTagKey {
@@ -221,7 +213,6 @@ final class VenueDetailViewController: UIViewController {
         requestLookAroundIfNeeded(state)
     }
 
-    /// Looks up Apple's street-level 360° imagery once per venue (not every place has coverage).
     private func requestLookAroundIfNeeded(_ state: VenueDetailViewModel.State) {
         guard state.detail != nil, lookAroundRequestedFor != state.venue.id else { return }
         lookAroundRequestedFor = state.venue.id
@@ -275,7 +266,6 @@ final class VenueDetailViewController: UIViewController {
         var rows: [UIView] = []
         if let address = state.venue.address { rows.append(infoRow(symbol: "mappin.and.ellipse", title: L10n.Detail.address, value: address)) }
         if let description = state.detail?.description { rows.append(infoRow(symbol: "text.quote", title: nil, value: description)) }
-        // Official details are only shown when their source is known.
         if state.detail?.detailsSource != nil {
             if let url = state.detail?.websiteURL, SafeLink.isWebURL(url) { rows.append(linkRow(symbol: "safari", title: L10n.Detail.website, value: url.host ?? url.absoluteString, url: url)) }
             if let phone = state.detail?.phoneNumber, let url = URL(string: "tel:\(phone.filter { $0.isNumber || $0 == "+" })") {
@@ -403,7 +393,6 @@ final class VenueDetailViewController: UIViewController {
 }
 
 extension UIViewController {
-    /// Lightweight confirmation banner (auto-dismissing alert keeps the UI simple and accessible).
     func showToast(_ message: String) {
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
         present(alert, animated: true)

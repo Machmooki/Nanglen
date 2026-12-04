@@ -2,8 +2,6 @@ import Foundation
 import Testing
 @testable import Nanglen_App
 
-/// Product-rule tests against the Demo backend, which implements the same contract as the SQL RPCs.
-/// (The SQL itself is covered by supabase/tests/database/*.test.sql.)
 @MainActor
 struct BackendRulesTests {
     // MARK: Guest
@@ -155,7 +153,6 @@ struct BackendRulesTests {
         let backend = makeBackend()
         try await registerUser(backend)
         let challenge = try await backend.issueVisitChallenge(venueID: Fixtures.cafeID)
-        // Fixtures.reading(age: 30) predates the challenge by 30 s (cached location from Explore).
         let result = try await backend.verifyVisit(challengeID: challenge.id, reading: Fixtures.reading(age: 30))
         #expect(result.status == .stale)
         #expect(result.verificationID == nil)
@@ -226,7 +223,6 @@ struct BackendRulesTests {
         #expect(replay.revisionID == first.revisionID)
     }
 
-    /// The tag limit is a server setting (default: the whole catalog). A lower setting is still enforced server-side.
     @Test func tooManyTagsRejectedServerSide() async throws {
         var limits = AppConfiguration.standard
         limits.reviewMaxTags = 3

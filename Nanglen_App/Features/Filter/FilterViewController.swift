@@ -1,6 +1,5 @@
 import UIKit
 
-/// Small optional filter sheet (Storyboard scene `FilterViewController`).
 final class FilterViewController: UIViewController {
     @IBOutlet private weak var sortTitleLabel: UILabel!
     @IBOutlet private weak var sortControl: UISegmentedControl!
@@ -47,7 +46,6 @@ final class FilterViewController: UIViewController {
         render()
     }
 
-    /// "Good for" chips and the reviews switch go first: they are the filters people use most.
     private func addGoodForSection() {
         guard let stack = sortTitleLabel.superview as? UIStackView else { return }
         AppStyles.sectionTitle(goodForTitle)
@@ -83,7 +81,6 @@ final class FilterViewController: UIViewController {
         stack.setCustomSpacing(AppSpacing.xxl, after: switchRow)
     }
 
-    /// Continuous slider with a live "Within 2.5 km" label; snaps to the configured step on release.
     private func setUpDistance() {
         guard let viewModel, let stack = distanceTitleLabel.superview as? UIStackView else { return }
         let limits = viewModel.limits
@@ -99,7 +96,7 @@ final class FilterViewController: UIViewController {
         distanceValueLabel.apply(AppTypography.subheadlineEmphasized, color: AppColors.primary)
         distanceValueLabel.textAlignment = .natural
         distanceValueLabel.numberOfLines = 0
-        distanceValueLabel.isAccessibilityElement = false // the slider announces the value
+        distanceValueLabel.isAccessibilityElement = false
         distanceRangeLabel.apply(AppTypography.caption, color: AppColors.textTertiary)
         distanceRangeLabel.numberOfLines = 0
         distanceRangeLabel.text = FilterViewModel.distanceText(limits.distanceMinMeters) + " – " + FilterViewModel.distanceText(limits.distanceMaxMeters)
@@ -144,7 +141,6 @@ final class FilterViewController: UIViewController {
     }
 
     @IBAction private func sortChanged(_ sender: UISegmentedControl) { viewModel?.setSort(index: sender.selectedSegmentIndex) }
-    /// Live while dragging: the label follows the snapped value, with a light tick each time a step is crossed.
     @IBAction private func distanceChanged(_ sender: UISlider) {
         guard let viewModel else { return }
         let snapped = viewModel.limits.snappedDistance(Double(sender.value))
@@ -156,7 +152,6 @@ final class FilterViewController: UIViewController {
         viewModel.setDistance(snapped)
     }
 
-    /// Snap the thumb onto the step when the finger lifts.
     @IBAction private func distanceReleased(_ sender: UISlider) {
         guard let viewModel else { return }
         viewModel.setDistance(Double(sender.value))
@@ -177,7 +172,6 @@ final class FilterViewController: UIViewController {
     }
 }
 
-/// Slider that moves by `step` with VoiceOver (swipe up/down) and announces a formatted value instead of a percentage.
 final class StepSlider: UISlider {
     var step: Float = 1
     var formatValue: ((Float) -> String)?

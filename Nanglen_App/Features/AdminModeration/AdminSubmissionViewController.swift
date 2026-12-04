@@ -1,8 +1,6 @@
 import MapKit
 import UIKit
 
-/// One pending submission with map, photos, duplicate candidates and decision buttons
-/// (Storyboard `AdminSubmissionViewController`). Decisions call protected, audited RPCs.
 final class AdminSubmissionViewController: UIViewController {
     @IBOutlet private weak var mapView: MKMapView!
     @IBOutlet private weak var nameLabel: UILabel!

@@ -1,7 +1,5 @@
 import UIKit
 
-/// Lays out arranged views left-to-right and wraps to new lines (like tags or chips).
-/// Works inside stack views and Storyboards: height follows the content for the current width.
 class WrapLayoutView: UIView {
     var spacing: CGFloat = AppSpacing.s { didSet { setNeedsLayout() } }
     var lineSpacing: CGFloat = AppSpacing.s { didSet { setNeedsLayout() } }
@@ -21,7 +19,6 @@ class WrapLayoutView: UIView {
         invalidateIntrinsicContentSize()
     }
 
-    /// Cached measurement so Auto Layout's repeated size queries don't re-measure every subview.
     private var measuredCache: (width: CGFloat, height: CGFloat)?
 
     override var intrinsicContentSize: CGSize {
@@ -101,7 +98,6 @@ class WrapLayoutView: UIView {
     }
 }
 
-/// Selectable capsule chips with an optional maximum number of selections.
 final class ChipGroupView: WrapLayoutView {
     struct Item: Hashable {
         var id: String
@@ -112,7 +108,6 @@ final class ChipGroupView: WrapLayoutView {
     var allowsMultipleSelection = true
     var maximumSelection: Int?
     var onChange: ((Set<String>) -> Void)?
-    /// Called when the user tries to exceed `maximumSelection`.
     var onLimitReached: (() -> Void)?
     private(set) var selection: Set<String> = []
     private var buttons: [String: UIButton] = [:]
@@ -179,7 +174,6 @@ final class ChipGroupView: WrapLayoutView {
     }
 }
 
-/// Read-only wrapping row of community tag pills.
 final class TagPillsView: WrapLayoutView {
     func configure(_ models: [StatusPillModel]) {
         setArrangedViews(models.map { model in

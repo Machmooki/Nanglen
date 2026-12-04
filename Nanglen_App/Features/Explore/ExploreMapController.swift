@@ -1,7 +1,6 @@
 import MapKit
 import UIKit
 
-/// Map annotation backed by an approved venue card.
 final class VenueAnnotation: NSObject, MKAnnotation {
     @objc dynamic var coordinate: CLLocationCoordinate2D
     var title: String?
@@ -26,7 +25,6 @@ final class VenueAnnotation: NSObject, MKAnnotation {
     }
 }
 
-/// Marker tinted by brand; venues with reviews get higher display priority.
 final class VenueAnnotationView: MKMarkerAnnotationView {
     static let reuseIdentifier = "VenueAnnotationView"
 
@@ -53,8 +51,6 @@ final class VenueAnnotationView: MKMarkerAnnotationView {
     }
 }
 
-/// Owns the Explore map: annotation diffing, selection and detecting when the
-/// user pans/zooms (to offer "search this area").
 final class ExploreMapController: NSObject, MKMapViewDelegate, UIGestureRecognizerDelegate {
     var onSelect: ((VenueCardItem) -> Void)?
     var onUserMovedMap: ((SearchRegion) -> Void)?

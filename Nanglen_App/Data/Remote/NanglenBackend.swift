@@ -1,6 +1,5 @@
 import Foundation
 
-/// Typed errors mapped from backend error messages (`raise exception '<code>'` in SQL).
 nonisolated enum BackendError: Error, Hashable, Sendable {
     case notConfigured
     case notAuthenticated
@@ -19,17 +18,13 @@ nonisolated enum BackendError: Error, Hashable, Sendable {
     case likelyDuplicate
     case providerRefExists
     case reviewRemoved
-    /// The email already belongs to another account (offer an explicit sign-in; never merge).
     case accountExists
-    /// Active Admins must be revoked before their account can be deleted.
     case deletionBlocked
     case invalidOTP
-    /// The auth server couldn't send the code email (SMTP rejected the login, provider down, ...).
     case emailNotSent
     case network
     case server(String)
 
-    /// Maps the machine-readable message raised by the database functions.
     static func fromServerMessage(_ message: String) -> BackendError {
         let code = message.trimmingCharacters(in: .whitespacesAndNewlines)
         switch code {
@@ -60,7 +55,6 @@ nonisolated enum BackendError: Error, Hashable, Sendable {
         }
     }
 
-    /// The flow must restart from a fresh location verification.
     var requiresFreshVerification: Bool {
         switch self {
         case .challengeExpired, .challengeConsumed, .verificationConsumed, .verificationExpired, .verificationInvalid: true
@@ -69,36 +63,24 @@ nonisolated enum BackendError: Error, Hashable, Sendable {
     }
 }
 
-/// Private Storage buckets. Reads always go through short-lived signed URLs.
 nonisolated enum MediaBucket: String, Sendable {
-    /// Submission photos; approved ones double as public venue photos.
     case venue = "venue-submission-media"
     case review = "review-media"
-    /// Profile photos ('<uuid>.<ext>' at the bucket root).
     case avatar = "avatars"
 }
 
 // MARK: - Remote data source contracts
-//
-// One contract, two implementations: `SupabaseBackend` (production) and `DemoBackend`
-// (in-process, labelled "Demo", used when Supabase is not configured and in tests).
-// Repositories and services depend on these protocols; view controllers never do.
 
 protocol AuthRemote: AnyObject {
     var mode: BackendMode { get }
-    /// Restores the persisted session or signs in anonymously (Guest).
     func ensureSession() async throws
     func capabilities() async throws -> UserCapabilities
-    /// Sends a 6-digit code to link a verified email to the *current* user (keeps the same user id).
     func requestEmailLink(email: String) async throws
     func confirmEmailLink(email: String, code: String) async throws
-    /// Returning user on a new device: sends a sign-in code for an existing account.
     func requestEmailSignIn(email: String) async throws
     func confirmEmailSignIn(email: String, code: String) async throws
-    /// Deletes the caller's account and personal uploads, then starts a fresh Guest session.
     func deleteAccount() async throws
     func updateDisplayName(_ name: String) async throws
-    /// Sets (or with `nil`, removes) the caller's profile photo. Registered users only.
     func updateAvatar(_ photo: PhotoUpload?) async throws
     func signOut() async throws
 }
@@ -113,7 +95,6 @@ protocol VenueRemote: AnyObject {
     func logEvent(_ name: String, venueID: UUID?) async
 }
 
-/// Server-driven limits from `get_public_config()` (backed by `private.app_settings`).
 protocol ConfigRemote: AnyObject {
     func publicConfig() async throws -> RemoteConfigValues
 }
@@ -138,9 +119,7 @@ protocol SubmissionRemote: AnyObject {
     func withdrawSubmission(id: UUID) async throws
     func uploadSubmissionPhoto(submissionID: UUID, photo: PhotoUpload) async throws
     func mySubmissions() async throws -> [VenueSubmission]
-    /// The caller's photos for one of their submissions, in display order.
     func submissionPhotos(submissionID: UUID) async throws -> [SubmissionPhoto]
-    /// Removes one photo while the submission is in `needs_changes` (server rule).
     func removeSubmissionPhoto(id: UUID) async throws
 }
 

@@ -1,7 +1,5 @@
 import UIKit
 
-/// Type scale. Headings use SF Rounded for a friendly tone; body copy stays on
-/// the default system face. Every font scales with Dynamic Type.
 enum AppTypography {
     static var largeTitle: UIFont { rounded(.largeTitle, weight: .bold) }
     static var title: UIFont { rounded(.title2, weight: .bold) }
@@ -17,7 +15,6 @@ enum AppTypography {
     static var chip: UIFont { rounded(.subheadline, weight: .semibold) }
     static var scoreNumber: UIFont { rounded(.title3, weight: .heavy) }
 
-    /// Base size at the default content size category; UIFontMetrics scales it.
     private static func baseSize(for style: UIFont.TextStyle) -> CGFloat {
         let traits = UITraitCollection(preferredContentSizeCategory: .large)
         return UIFont.preferredFont(forTextStyle: style, compatibleWith: traits).pointSize
@@ -37,7 +34,6 @@ enum AppTypography {
 }
 
 extension UILabel {
-    /// Applies a font and opts the label into Dynamic Type updates.
     func apply(_ font: UIFont, color: UIColor = AppColors.textPrimary) {
         self.font = font
         self.textColor = color

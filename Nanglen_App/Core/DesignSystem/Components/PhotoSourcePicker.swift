@@ -2,9 +2,6 @@ import AVFoundation
 import PhotosUI
 import UIKit
 
-/// "Take Photo" / "Choose from Library" in one place, shared by Add Place, the review composer and the profile photo.
-/// The camera option is hidden when there is no camera (Simulator); the library allows several photos at once.
-/// Keep a strong reference (a property on the presenting view controller) while it is on screen.
 final class PhotoSourcePicker: NSObject {
     private weak var presenter: UIViewController?
     private var onPick: (([UIImage]) -> Void)?
@@ -12,9 +9,6 @@ final class PhotoSourcePicker: NSObject {
 
     static var isCameraAvailable: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
 
-    /// - Parameters:
-    ///   - limit: how many photos may still be added (the library picker allows up to this many at once).
-    ///   - sourceView: anchor for the action sheet on iPad.
     func present(from presenter: UIViewController, sourceView: UIView?, limit: Int, onPick: @escaping ([UIImage]) -> Void) {
         guard limit > 0 else { return }
         self.presenter = presenter
@@ -42,7 +36,6 @@ final class PhotoSourcePicker: NSObject {
         case .denied, .restricted:
             showCameraDenied()
         default:
-            // .notDetermined: UIImagePickerController asks for permission itself.
             let camera = UIImagePickerController()
             camera.sourceType = .camera
             camera.cameraCaptureMode = .photo
@@ -77,7 +70,6 @@ final class PhotoSourcePicker: NSObject {
         onPick?(Array(images.prefix(limit)))
     }
 
-    /// Loads one picked item as an image (decoding runs on the provider's queue).
     private static func loadImage(_ provider: NSItemProvider) async -> UIImage? {
         guard provider.canLoadObject(ofClass: UIImage.self) else { return nil }
         return await withCheckedContinuation { continuation in

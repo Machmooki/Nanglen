@@ -1,7 +1,5 @@
 import UIKit
 
-/// Semantic color palette. Brand and surface colors live in the asset catalog
-/// (with light + dark variants) so Storyboards and code share the same values.
 enum AppColors {
     static let primary = named("BrandPrimary", fallback: .systemTeal)
     static let primarySoft = named("BrandSoft", fallback: .secondarySystemFill)
@@ -23,7 +21,6 @@ enum AppColors {
     }
 }
 
-/// Visual tone used by status pills, markers and score badges.
 enum StatusTone {
     case good
     case warning

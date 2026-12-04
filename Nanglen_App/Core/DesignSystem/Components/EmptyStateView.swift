@@ -1,6 +1,5 @@
 import UIKit
 
-/// Centered illustration + message used for empty, loading and error states.
 final class EmptyStateView: UIView {
     struct Model {
         var symbol: String?

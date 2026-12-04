@@ -1,7 +1,5 @@
 import UIKit
 
-/// Reusable styling recipes. Screens call these instead of hand-tuning layers,
-/// so every card, button and bar looks the same across the app.
 enum AppStyles {
     static func applyGlobalAppearance(to window: UIWindow?) {
         window?.tintColor = AppColors.primary
@@ -20,8 +18,6 @@ enum AppStyles {
         view.layer.shadowOffset = CGSize(width: 0, height: 4)
     }
 
-    /// Call from `layoutSubviews` of a view styled with `card(_:)`. An explicit shadow path stops
-    /// Core Animation from rendering the shadow off-screen on every frame, which keeps scrolling smooth.
     static func updateShadowPath(_ view: UIView) {
         let bounds = view.bounds
         guard view.layer.shadowOpacity > 0, view.layer.shadowPath?.boundingBox != bounds else { return }

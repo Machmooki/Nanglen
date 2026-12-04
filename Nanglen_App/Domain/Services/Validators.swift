@@ -1,6 +1,5 @@
 import Foundation
 
-/// Client-side validation for fast feedback. The server validates everything again.
 nonisolated enum ReviewValidator {
     enum Issue: Error, Hashable, Sendable {
         case ratingRequired
@@ -68,7 +67,6 @@ nonisolated enum SubmissionValidator {
     }
 }
 
-/// Email normalisation and masking. The backend verifies ownership with a one-time code.
 nonisolated enum EmailAddress {
     static func normalized(_ input: String) -> String? {
         let value = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -80,7 +78,6 @@ nonisolated enum EmailAddress {
         return value
     }
 
-    /// "mint@gmail.com" → "m•••@gmail.com".
     static func masked(_ email: String) -> String {
         let parts = email.split(separator: "@", maxSplits: 1)
         guard parts.count == 2, let first = parts[0].first else { return "•••" }
@@ -88,7 +85,6 @@ nonisolated enum EmailAddress {
     }
 }
 
-/// Mirrors the server's display-name rules (`update_my_display_name`) for instant feedback.
 nonisolated enum DisplayNamePolicy {
     private static let invisible = CharacterSet(charactersIn: "\u{200B}\u{200C}\u{200D}\u{200E}\u{200F}\u{202A}\u{202B}\u{202C}\u{202D}\u{202E}\u{2060}\u{2066}\u{2067}\u{2068}\u{2069}\u{FEFF}")
         .union(.controlCharacters)
@@ -105,7 +101,6 @@ nonisolated enum DisplayNamePolicy {
     }
 }
 
-/// Only plain web links from user-submitted data are ever opened (no `javascript:`, app schemes, files).
 nonisolated enum SafeLink {
     static func isWebURL(_ url: URL) -> Bool {
         guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http" else { return false }

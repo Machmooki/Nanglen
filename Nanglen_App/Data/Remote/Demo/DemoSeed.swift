@@ -1,12 +1,7 @@
 import Foundation
 
-/// Fictional demo data mirroring `supabase/seed.sql`. Names are marked "(Demo)";
-/// only name/category/location/address are seeded — no invented amenities.
 nonisolated enum DemoSeed {
-    /// In Demo mode no email is sent; the code is always `demoOTP`.
     static let demoOTP = "123456"
-    /// DEBUG builds only: verifying this email makes the user a Demo Admin
-    /// (mirrors a server-side `private.admin_users` row). Release builds have no demo admin.
     static let adminEmail = "admin@demo.nanglen.app"
 
     struct SeedVenue {
@@ -32,15 +27,11 @@ nonisolated enum DemoSeed {
 
     // MARK: Demo media
 
-    /// Demo-only photos and 360° panoramas, streamed from Wikimedia Commons (freely licensed; author and
-    /// license are on each file's Commons page). They only illustrate the UI — they are not the real venues.
-    /// Real venues get media from Supabase Storage (`venue_media`).
     static func commonsURL(_ file: String, width: Int) -> String {
         let encoded = file.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? file
         return "https://commons.wikimedia.org/wiki/Special:FilePath/\(encoded)?width=\(width)"
     }
 
-    /// Venue index → photo URLs (first one is the cover).
     static let photos: [Int: [String]] = [
         0: ["A_time_for_a_cup_of_coffee.jpg", "Cafe_Braeunerhof_Wien_2004.jpg", "Kafae_boran_Chiang_Mai.jpg"],
         1: ["Bangkok_City_Library.jpg"],
@@ -49,7 +40,6 @@ nonisolated enum DemoSeed {
         7: ["Cafe_Braeunerhof_Wien_2004.jpg", "A_time_for_a_cup_of_coffee.jpg"],
     ].mapValues { $0.map { commonsURL($0, width: 1280) } }
 
-    /// Venue index → equirectangular 360° panorama. Venues without one fall back to Apple Look Around.
     static let panoramas: [Int: String] = [
         0: commonsURL("360°_panoramas_Estonian_University_of_Life_Sciences,_research.jpg", width: 3840),
     ]
@@ -61,7 +51,6 @@ nonisolated enum DemoSeed {
     static func photoURLs(for venueID: UUID) -> [String] { index(of: venueID).flatMap { photos[$0] } ?? [] }
     static func panoramaURL(for venueID: UUID) -> String? { index(of: venueID).flatMap { panoramas[$0] } }
 
-    /// Demo reviews written by clearly-labelled demo accounts, so ratings and tags can be seen in Demo mode.
     struct SeedReview {
         var venueIndex: Int
         var author: String

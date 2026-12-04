@@ -1,8 +1,5 @@
 import UIKit
 
-/// Diffable data source for the Explore list. Items are venue ids; content
-/// changes (new reviews, favorites) are applied with `reconfigureItems` so
-/// cards update in place without flicker.
 final class ExploreDataSource {
     typealias Section = ExploreViewModel.Section
 

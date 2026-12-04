@@ -1,16 +1,8 @@
 import Foundation
 import os
 
-/// Retries photos whose review/submission was published while their upload failed offline.
-///
-/// Runs at launch and after every sign-in (both publish `.sessionChanged`) and when the app returns to
-/// the foreground. Only the current user's items whose `next_attempt_at` has passed are sent.
-/// - Transient failures (offline, rate limit, server/unknown error) back off exponentially, at most `maxAttempts` tries.
-/// - Permanent failures (4xx-type answers: not found, invalid input, review removed, …) are dropped and logged.
-/// - Success removes the row and file and publishes a `DataChange` so screens refresh.
 final class PendingUploadService {
     static let maxAttempts = 5
-    /// Delay before retry n (0-based) is `baseDelay * 2^n`: 30 s, 1 min, 2 min, 4 min.
     static let baseDelay: TimeInterval = 30
 
     nonisolated struct RunSummary: Hashable, Sendable {
@@ -41,12 +33,10 @@ final class PendingUploadService {
         }
     }
 
-    /// Fire-and-forget run (launch, foreground, sign-in).
     func trigger() {
         Task { await run() }
     }
 
-    /// Sends every due item once. Concurrent calls share the same pass.
     @discardableResult
     func run() async -> RunSummary {
         if let running { return await running.value }
@@ -101,7 +91,7 @@ final class PendingUploadService {
             await store.remove(upload)
             return .uploaded(change)
         } catch is CancellationError {
-            return .retrying // not an attempt: the item stays as it was
+            return .retrying
         } catch {
             let attempts = upload.attempts + 1
             guard Self.isTransient(error), attempts < Self.maxAttempts else {
@@ -118,13 +108,10 @@ final class PendingUploadService {
         }
     }
 
-    /// Delay after the `attempts`-th failure (0-based): 30 s × 2ⁿ.
     static func backoff(afterAttempts attempts: Int) -> TimeInterval {
         baseDelay * pow(2, Double(max(0, attempts)))
     }
 
-    /// Worth retrying: offline, rate-limited, server-side or unknown errors. Everything the server
-    /// rejected on purpose (missing revision/submission, invalid input, auth/role, removed review) is permanent.
     static func isTransient(_ error: Error) -> Bool {
         if NetworkFailure.isOffline(error) { return true }
         guard let backend = error as? BackendError else { return true }

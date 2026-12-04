@@ -1,6 +1,5 @@
 import UIKit
 
-/// The submitter's venue submissions with status and Admin feedback (Storyboard `MySubmissionsViewController`).
 final class MySubmissionsViewController: UITableViewController {
     private var viewModel: MySubmissionsViewModel?
     private weak var container: AppContainer?

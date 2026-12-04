@@ -1,8 +1,5 @@
 import UIKit
 
-/// Photo-first venue card for Explore: a big cover photo (or branded placeholder) with the category and
-/// favorite on top, then name, rating, distance and up to two "good for" tags.
-/// Built in code so the layout is easy to tweak; Saved still uses the compact `PlaceCardCell`.
 final class ExplorePlaceCardCell: UITableViewCell {
     static let reuseIdentifier = "ExplorePlaceCardCell"
     private static let coverHeight: CGFloat = 172
@@ -11,7 +8,6 @@ final class ExplorePlaceCardCell: UITableViewCell {
     private let cardView = UIView()
     private let coverContainer = UIView()
     private let placeholderView = CoverPlaceholderView()
-    // A non-zero frame makes `RemoteImageView` decode at card size instead of thumbnail size.
     private let coverView = RemoteImageView(frame: CGRect(x: 0, y: 0, width: 400, height: 172))
     private let scrimView = GradientView()
     private let categoryChip = OverlayChipView(style: .dark)
@@ -107,7 +103,6 @@ final class ExplorePlaceCardCell: UITableViewCell {
         nameLabel.apply(AppTypography.headline)
         nameLabel.numberOfLines = 2
         nameLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        // The name takes the spare width so the rating chip stays snug around "★ 4.3".
         nameLabel.setContentHuggingPriority(.defaultLow - 1, for: .horizontal)
         metaLabel.apply(AppTypography.subheadline, color: AppColors.textSecondary)
         metaLabel.numberOfLines = 1

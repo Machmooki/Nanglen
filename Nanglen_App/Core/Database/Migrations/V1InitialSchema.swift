@@ -1,13 +1,11 @@
 import Foundation
 import GRDB
 
-/// v1: identity, venues cache, check-in reports and favorites.
 nonisolated enum V1InitialSchema {
     static let identifier = "v1_initial_schema"
 
     static func register(in migrator: inout DatabaseMigrator) {
         migrator.registerMigration(identifier) { db in
-            // Single-row table holding this device's guest identity.
             try db.create(table: "app_identity") { t in
                 t.primaryKey("id", .integer).check(sql: "id = 1")
                 t.column("guest_id", .text).notNull().unique()
@@ -24,7 +22,6 @@ nonisolated enum V1InitialSchema {
                 t.column("longitude", .double).notNull().check(sql: "longitude BETWEEN -180 AND 180")
                 t.column("category", .text).notNull()
                     .check(sql: "category IN ('cafe', 'library', 'coworking', 'study_space', 'other')")
-                // NULL = unknown for every amenity column.
                 t.column("price_level", .integer).check(sql: "price_level BETWEEN 0 AND 3")
                 t.column("has_wifi", .boolean)
                 t.column("has_power_outlet", .boolean)

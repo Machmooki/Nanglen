@@ -1,8 +1,6 @@
 import Foundation
 import os
 
-/// Owns the signed-in identity (Guest or Registered) and its *server-derived* capabilities.
-/// Capabilities are refreshed from the backend; nothing here grants privileges locally.
 final class SessionService {
     private let auth: AuthRemote
     private let favorites: FavoriteRepository
@@ -13,9 +11,6 @@ final class SessionService {
     private var starting: Task<Void, Error>?
     private let logger = Logger(subsystem: "Mach.Nanglen-App", category: "Session")
 
-    /// - Parameters:
-    ///   - cache, uploads: where the user's private local data lives; wiped when that user leaves this device
-    ///     (sign out, account switch, account deletion). Shared caches (venues, details, `app_kv`) are kept.
     init(auth: AuthRemote, favorites: FavoriteRepository, notifier: DataChangeNotifier,
          cache: LocalCache? = nil, uploads: PendingUploadStore? = nil) {
         self.auth = auth
@@ -27,7 +22,6 @@ final class SessionService {
 
     var mode: BackendMode { auth.mode }
 
-    /// Restores the session or creates an anonymous Guest. Safe to call repeatedly.
     func start() async throws {
         if capabilities != nil { return }
         if let starting { return try await starting.value }
@@ -54,7 +48,6 @@ final class SessionService {
         return capabilities
     }
 
-    /// Guest → Registered on this device. Returns the normalised email the code was sent to.
     func requestEmailLink(rawEmail: String) async throws -> String {
         guard let email = EmailAddress.normalized(rawEmail) else { throw BackendError.invalidInput("invalid_email") }
         try await auth.requestEmailLink(email: email)
@@ -66,7 +59,6 @@ final class SessionService {
         try await refresh()
     }
 
-    /// Returning user: switch to an existing account (explicit choice; guest data on this device is not merged).
     func requestEmailSignIn(email: String) async throws {
         try await auth.requestEmailSignIn(email: email)
     }
@@ -114,7 +106,6 @@ final class SessionService {
         try await refresh()
     }
 
-    /// Deletes the user's drafts, cached favorites and queued photos (rows and files).
     private func removeLocalData(of userID: UUID?) async {
         guard let userID, let cache else { return }
         do {

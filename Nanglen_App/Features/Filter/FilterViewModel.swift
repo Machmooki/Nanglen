@@ -1,6 +1,5 @@
 import Foundation
 
-/// Optional, secondary filters. Defaults are permissive. Ranges and defaults come from the server config.
 final class FilterViewModel {
     private(set) var filter: VenueFilter
     let limits: AppConfiguration.FilterLimits
@@ -18,14 +17,12 @@ final class FilterViewModel {
 
     func setSort(index: Int) { update { $0.sort = Self.sorts[safe: index] ?? .relevance } }
 
-    /// Slider value while dragging or after release; always snapped to the configured step.
     func setDistance(_ meters: Double) {
         let snapped = limits.snappedDistance(meters)
         guard snapped != filter.distanceMeters else { return }
         update { $0.distanceMeters = snapped }
     }
 
-    /// `nil` (or 0) = any rating.
     func setMinimumRating(_ rating: Double?) {
         let snapped = limits.snappedRating(rating)
         guard snapped != filter.minimumRating else { return }
@@ -39,7 +36,6 @@ final class FilterViewModel {
     func setTags(_ tags: Set<String>) { update { $0.tags = Set(tags.prefix(limits.maxTags)) } }
     func setReviewedOnly(_ on: Bool) { update { $0.reviewedOnly = on } }
 
-    /// Short label for an active filter chip on Explore.
     static func title(for item: VenueFilter.Item, in filter: VenueFilter) -> String {
         switch item {
         case .tag(let slug): ReviewTag.title(for: slug)
@@ -63,14 +59,12 @@ final class FilterViewModel {
         }
     }
 
-    /// "750 m", "2.5 km", "12 km", "12.5 km" (keeps the half step visible above 10 km).
     static func distanceText(_ meters: Double) -> String {
         guard meters >= 1_000 else { return Formatters.distance(meters) }
         let km = (meters / 1_000).formatted(.number.precision(.fractionLength(0...1)).locale(Formatters.appLocale))
         return String(localized: "\(km) km")
     }
 
-    /// "4.0 stars & up" or "Any rating".
     static func ratingText(_ rating: Double?) -> String {
         rating.map { L10n.Filter.ratingAtLeastLong(RatingSummary.format($0)) } ?? L10n.Filter.anyRating
     }

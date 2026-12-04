@@ -1,6 +1,5 @@
 import UIKit
 
-/// Card that explains and shows the visit-verification state, with a contextual action.
 final class VerificationStatusView: UIView {
     enum Action {
         case retry, openSettings, verifyEmail

@@ -2,22 +2,16 @@ import Foundation
 
 nonisolated struct ReviewPublishOutcome: Hashable, Sendable {
     var result: ReviewSubmissionResult
-    /// Photos that could not be uploaded and were not queued. The review itself is published.
     var failedPhotos: Int
-    /// Photos that failed for a network reason and will be retried by `PendingUploadService`.
     var queuedPhotos: Int = 0
 }
 
-/// Shared by both services: queues a photo whose upload failed because the device is offline.
-/// Returns true when it was queued (the caller then doesn't count it as failed).
 private func queueIfOffline(_ error: Error, photo: PhotoUpload, kind: PendingUploadKind, targetID: UUID, venueID: UUID?,
                             userID: UUID?, uploads: PendingUploadStore?, now: Date) async -> Bool {
     guard NetworkFailure.isOffline(error), let userID, let uploads else { return false }
     return await uploads.enqueue(photo, kind: kind, targetID: targetID, venueID: venueID, userID: userID, now: now)
 }
 
-/// Business rules for publishing a review. Publication requires a current server verification;
-/// a local draft is kept whenever publishing fails.
 final class ReviewService {
     private let reviews: ReviewRepository
     private let currentConfiguration: () -> AppConfiguration
@@ -27,10 +21,6 @@ final class ReviewService {
     private let clock: () -> Date
     private var configuration: AppConfiguration { currentConfiguration() }
 
-    /// - Parameters:
-    ///   - configuration: read on every use, so server limits fetched after launch apply immediately.
-    ///   - userID: the signed-in user; drafts are stored per user and nothing is saved without one.
-    ///   - uploads: photo outbox for uploads that fail offline (nil: such photos count as failed).
     init(reviews: ReviewRepository, configuration: @escaping () -> AppConfiguration, notifier: DataChangeNotifier,
          userID: @escaping () async -> UUID?, uploads: PendingUploadStore? = nil, clock: @escaping () -> Date = { Date() }) {
         self.reviews = reviews
@@ -98,11 +88,9 @@ final class ReviewService {
 nonisolated struct SubmissionOutcome: Hashable, Sendable {
     var receipt: SubmissionReceipt
     var failedPhotos: Int
-    /// Photos queued for retry after a network failure.
     var queuedPhotos: Int = 0
 }
 
-/// Venue submissions go to `venue_submissions` (pending Admin review), never to the public catalog.
 final class SubmissionService {
     private let submissions: SubmissionRepository
     private let currentConfiguration: () -> AppConfiguration
@@ -160,8 +148,6 @@ final class SubmissionService {
         return SubmissionOutcome(receipt: receipt, failedPhotos: failed, queuedPhotos: queued)
     }
 
-    /// Resubmits after an Admin asked for changes. Photo edits run first — remove, then upload — and the
-    /// submission goes back to the queue even if some photos fail (the count is reported, nothing else is lost).
     @discardableResult
     func resubmit(id: UUID, draft: VenueSubmissionDraft, removingPhotos removed: [UUID] = [],
                   addingPhotos added: [PhotoUpload] = [], keptPhotoCount: Int = 0) async throws -> Int {
@@ -171,7 +157,6 @@ final class SubmissionService {
             do {
                 try await submissions.removePhoto(id: photoID)
             } catch BackendError.notFound {
-                // Already removed (e.g. a retry after a failed resubmit).
             } catch {
                 failed += 1
             }

@@ -1,7 +1,6 @@
 import MapKit
 import UIKit
 
-/// Add / resubmit a place (Storyboard scene `AddPlaceViewController` in `AddPlaceNavigationController`).
 final class AddPlaceViewController: UIViewController {
     @IBOutlet private weak var scrollView: UIScrollView!
     @IBOutlet private weak var introLabel: UILabel!
@@ -70,7 +69,6 @@ final class AddPlaceViewController: UIViewController {
             pinView.centerXAnchor.constraint(equalTo: mapView.centerXAnchor),
             pinView.bottomAnchor.constraint(equalTo: mapView.centerYAnchor),
         ])
-        // The blue dot only once location is allowed (never prompts on its own).
         mapView.showsUserLocation = viewModel.isLocationAuthorized
         setUpLocateButton()
         moveMap(to: viewModel.initialCenter)
@@ -86,7 +84,6 @@ final class AddPlaceViewController: UIViewController {
         AppStyles.sectionTitle(categoryTitleLabel)
         categoryTitleLabel.text = L10n.Submission.category
         categoryControl.removeAllSegments()
-        // Icons keep five segments readable at large text sizes; the selected title is shown in the label above.
         for (index, category) in VenueCategory.allCases.enumerated() {
             let image = UIImage(systemName: category.symbol)
             image?.accessibilityLabel = category.title
@@ -361,8 +358,6 @@ extension AddPlaceViewController: UITextViewDelegate {
     }
 }
 
-/// Transient sheet listing Apple Maps candidates. Each row says clearly whether it is already an
-/// approved Nanglen venue; others are labelled "not yet on Nanglen".
 final class PlaceCandidatesViewController: UITableViewController, UISearchBarDelegate {
     private let viewModel: AddPlaceViewModel
     private let onSelect: (AddPlaceViewModel.CandidateRow) -> Void

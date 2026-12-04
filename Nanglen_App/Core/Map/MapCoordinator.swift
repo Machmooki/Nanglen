@@ -1,10 +1,7 @@
 import MapKit
 import UIKit
 
-/// MapKit actions that leave the app.
 final class MapCoordinator {
-    /// Opens the venue in Apple Maps with directions. Uses the Apple Maps place when the venue has an
-    /// `apple_maps` provider reference, otherwise a pin at the canonical coordinate.
     func openInAppleMaps(_ venue: VenueSummary, appleMapsID: String? = nil) async {
         let item = await resolveMapItem(for: venue, appleMapsID: appleMapsID)
         item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDefault])

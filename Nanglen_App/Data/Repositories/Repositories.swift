@@ -1,22 +1,17 @@
 import Foundation
 import os
 
-/// Where a list came from, so screens can label cached data honestly.
 nonisolated enum DataSourceState: Hashable, Sendable {
     case live
-    /// Served from the device cache because the backend could not be reached.
     case offline(cachedAt: Date?)
 }
 
-/// Errors that mean "the backend could not be reached" (as opposed to a server answer). Offline
-/// fallbacks and the photo outbox use this one rule.
 nonisolated enum NetworkFailure {
     static func isOffline(_ error: Error) -> Bool {
         (error as? BackendError) == .network || error is URLError
     }
 }
 
-/// A venue detail plus where it came from. Offline details never carry per-user review/manager state.
 nonisolated struct VenueDetailResult: Hashable, Sendable {
     var detail: VenueDetail
     var source: DataSourceState
@@ -30,7 +25,6 @@ nonisolated struct VenueResults: Hashable, Sendable {
 
 // MARK: - Venues
 
-/// Approved venues: backend first, cache as fallback. Never shows unapproved places.
 final class VenueRepository {
     private let remote: VenueRemote
     private let cache: LocalCache
@@ -39,7 +33,6 @@ final class VenueRepository {
     private let clock: () -> Date
     private let logger = Logger(subsystem: "Mach.Nanglen-App", category: "VenueRepository")
 
-    /// - Parameter favorites: fills `isFavorite` on offline details (the cache never stores it).
     init(remote: VenueRemote, cache: LocalCache, configuration: AppConfiguration, favorites: FavoriteRepository? = nil,
          clock: @escaping () -> Date = { Date() }) {
         self.remote = remote
@@ -67,7 +60,6 @@ final class VenueRepository {
             text: query.trimmedText, notOlderThan: clock().addingTimeInterval(-configuration.venueCacheMaxAge))
         guard !cached.isEmpty else { throw BackendError.network }
         let ranker = configuration.ranker
-        // Offline approximation: tag filters use the cached top tags. Results are labelled stale.
         var venues = cached.map(\.venue).filter(query.filter.matches)
         venues = venues.map { venue in
             var scored = venue
@@ -80,8 +72,6 @@ final class VenueRepository {
                             source: .offline(cachedAt: cached.map(\.cachedAt).min()))
     }
 
-    /// Live detail (cached without per-user fields), or the cached detail labelled `.offline` when the
-    /// backend can't be reached. Other errors (e.g. `.notFound`) are thrown as-is.
     func detail(id: UUID) async throws -> VenueDetailResult {
         do {
             let detail = try await remote.venueDetail(id: id)
@@ -132,8 +122,6 @@ final class VenueRepository {
 
 // MARK: - Favorites
 
-/// Favorites are written to the backend first (no silent offline queue). The id set is mirrored
-/// to the cache so Saved can render offline with a stale label.
 final class FavoriteRepository {
     private let remote: FavoriteRemote
     private let cache: LocalCache
@@ -149,7 +137,6 @@ final class FavoriteRepository {
 
     func contains(_ id: UUID) -> Bool { favoriteIDs.contains(id) }
 
-    /// Loads ids from the backend; falls back to the cached list when offline.
     @discardableResult
     func refresh(userID: UUID) async throws -> DataSourceState {
         self.userID = userID
@@ -197,7 +184,6 @@ final class ReviewRepository {
     func uploadPhoto(revisionID: UUID, photo: PhotoUpload) async throws { try await remote.uploadReviewPhoto(revisionID: revisionID, photo: photo) }
     func flag(reviewID: UUID, reason: FlagReason, note: String?) async throws { try await remote.flagReview(id: reviewID, reason: reason, note: note) }
 
-    // Local drafts — per user; preserved when verification or upload fails; never shown as published.
     private func key(_ venueID: UUID) -> String { "review-draft-\(venueID.uuidString)" }
     func draft(venueID: UUID, userID: UUID) async -> ReviewDraft? {
         try? await cache.draft(ReviewDraft.self, key: key(venueID), userID: userID)
@@ -239,8 +225,6 @@ final class SubmissionRepository {
     func deleteDraft(userID: UUID) async { try? await cache.deleteDraft(key: Self.draftKey, userID: userID) }
 }
 
-/// Admin operations. UI visibility follows server capabilities, but authorization is enforced by
-/// the backend on every call — hiding a button is not security.
 final class AdminRepository {
     private let remote: AdminRemote
     init(remote: AdminRemote) { self.remote = remote }

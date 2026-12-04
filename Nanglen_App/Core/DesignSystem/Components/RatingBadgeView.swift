@@ -1,6 +1,5 @@
 import UIKit
 
-/// Compact average-rating badge. With no reviews it says so — it never shows 0.0.
 final class RatingBadgeView: UIView {
     private let valueLabel = UILabel()
     private let captionLabel = UILabel()

@@ -13,15 +13,12 @@ final class VenueDetailViewModel {
         var isFavorite = false
         var mediaURLs: [String: URL] = [:]
         var isRegistered = false
-        /// `.offline` when the detail came from the device cache; network actions are disabled then.
         var source: DataSourceState = .live
 
         var myReview: MyReview? { detail?.myReview }
-        /// Signed URL of the place's own 360° photo, once resolved.
         var panoramaURL: URL? { detail?.panoramaPath.flatMap { mediaURLs[$0] } }
         var acceptsReviews: Bool { venue.status.acceptsReviews }
         var isOffline: Bool { source != .live }
-        /// Same wording pattern as Explore's offline banner.
         var offlineBannerText: String? {
             guard case .offline(let cachedAt) = source else { return nil }
             return cachedAt.map { L10n.Detail.offlineSince(Formatters.relative($0)) } ?? L10n.Detail.offlineBanner
@@ -113,7 +110,6 @@ final class VenueDetailViewModel {
         guard let page = try? await venues.reviews(venueID: state.venue.id, sort: state.reviewSort, offset: offset, limit: pageSize) else { return }
         state.reviews = reset ? page.reviews : state.reviews + page.reviews.filter { new in !state.reviews.contains { $0.id == new.id } }
         state.hasMoreReviews = page.hasMore
-        // Sign every photo of every review on this page (not only the first few) that isn't signed yet.
         let reviewPhotos = Array(Set(page.reviews.flatMap(\.photoPaths)).filter { state.mediaURLs[$0] == nil })
         if !reviewPhotos.isEmpty {
             let urls = await venues.signedURLs(paths: reviewPhotos, bucket: .review)
@@ -129,7 +125,7 @@ final class VenueDetailViewModel {
     }
 
     func toggleFavorite() {
-        guard state.canToggleFavorite else { return } // favorites are never queued offline
+        guard state.canToggleFavorite else { return }
         let target = !state.isFavorite
         state.isFavorite = target
         Task {

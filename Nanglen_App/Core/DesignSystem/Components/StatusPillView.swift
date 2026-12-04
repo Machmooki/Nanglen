@@ -1,6 +1,5 @@
 import UIKit
 
-/// Compact capsule showing an SF Symbol and a short value, tinted by tone.
 final class StatusPillView: UIView {
     private let iconView = UIImageView()
     private let label = UILabel()

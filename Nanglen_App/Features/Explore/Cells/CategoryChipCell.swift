@@ -1,14 +1,11 @@
 import UIKit
 
-/// Quick category chip (prototype cell in Main.storyboard → Explore).
 final class CategoryChipCell: UICollectionViewCell {
     static let reuseIdentifier = "CategoryChipCell"
 
     @IBOutlet private weak var iconImageView: UIImageView!
     @IBOutlet private weak var titleLabel: UILabel!
 
-    // UICollectionReusableView declares awakeFromNib nonisolated; nibs are
-    // always decoded on the main thread.
     nonisolated override func awakeFromNib() {
         super.awakeFromNib()
         MainActor.assumeIsolated { setUp() }
@@ -41,7 +38,6 @@ final class CategoryChipCell: UICollectionViewCell {
     }
 
     private func updateAppearance() {
-        // Filled brand capsule when selected, soft brand tint otherwise (no outlines: cleaner, more modern).
         contentView.backgroundColor = isSelected ? AppColors.primary : AppColors.primarySoft
         titleLabel.textColor = isSelected ? .white : AppColors.primary
         iconImageView.tintColor = isSelected ? .white : AppColors.primary

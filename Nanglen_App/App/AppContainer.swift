@@ -1,11 +1,7 @@
 import Foundation
 import os
 
-/// Composition root: builds every dependency once and hands out view models.
-/// View controllers receive the container — never a singleton, never the backend directly.
 final class AppContainer {
-    /// Built-in defaults merged with the server's `get_public_config()` (see `AppConfiguration.swift`).
-    /// Read it when a screen is created; it can change once after launch (`.configurationChanged`).
     var configuration: AppConfiguration { remoteConfig.current }
     let remoteConfig: RemoteConfigService
     let database: DatabaseManager
@@ -26,11 +22,9 @@ final class AppContainer {
     let verification: VisitVerificationService
     let reviewService: ReviewService
     let submissionService: SubmissionService
-    /// Photo outbox: files + `pending_uploads` rows, retried by `pendingUploadService`.
     let uploadStore: PendingUploadStore
     let pendingUploadService: PendingUploadService
 
-    /// Whether the cache database had to fall back to memory (data won't persist).
     let isUsingVolatileStorage: Bool
 
     init(
@@ -52,7 +46,6 @@ final class AppContainer {
         let remoteConfig = RemoteConfigService(base: configuration, remote: backend, cache: LocalRemoteConfigCache(cache: cache), notifier: notifier)
         self.remoteConfig = remoteConfig
 
-        // Rows of an in-memory database don't survive a relaunch, so files would be orphaned: no outbox then.
         let uploadStore = PendingUploadStore(cache: cache, directory: isUsingVolatileStorage ? nil : pendingUploadsDirectory)
         self.uploadStore = uploadStore
 
@@ -75,7 +68,6 @@ final class AppContainer {
                                                     userID: { [session] in session.capabilities?.userID }, notifier: notifier)
     }
 
-    /// Launch housekeeping off the main thread: evicts old/excess cache rows and orphaned outbox files.
     func startMaintenance() {
         let cache = cache
         let uploadStore = uploadStore
@@ -91,12 +83,9 @@ final class AppContainer {
         }
     }
 
-    /// Production wiring: on-disk cache, real location and MapKit, Supabase when configured,
-    /// otherwise the clearly-labelled Demo backend.
     static func live() -> AppContainer {
         let logger = Logger(subsystem: "Mach.Nanglen-App", category: "AppContainer")
         let arguments = ProcessInfo.processInfo.arguments
-        // UI tests pass -NanglenResetData to start from a clean, first-launch state.
         let reset = arguments.contains("-NanglenResetData")
         let database: DatabaseManager
         var volatile = false
@@ -115,7 +104,6 @@ final class AppContainer {
         }
 
         let backend: NanglenBackend
-        // Unit-test host runs and UI tests never touch the real project (no stray anonymous users).
         let isTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         let config = SupabaseConfiguration.load()
         if !arguments.contains("-NanglenDemoBackend"), !isTesting, let config {
@@ -191,7 +179,6 @@ final class AppContainer {
     }
 }
 
-/// Implemented by root view controllers that receive the container at launch.
 protocol AppContainerConfigurable: AnyObject {
     func configure(with container: AppContainer)
 }

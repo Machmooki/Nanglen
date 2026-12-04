@@ -2,10 +2,7 @@ import Foundation
 import ImageIO
 import os
 
-/// Files + rows of the photo outbox. A photo is written to `Application Support/PendingUploads/<uuid>.<ext>`
-/// (protected until first unlock) and a `pending_uploads` row points at it by file name.
 nonisolated final class PendingUploadStore: Sendable {
-    /// Nil when no directory could be created: nothing is queued and failed photos are reported as failed.
     let directory: URL?
     private let cache: LocalCache
     private static let logger = Logger(subsystem: "Mach.Nanglen-App", category: "PendingUploads")
@@ -22,19 +19,16 @@ nonisolated final class PendingUploadStore: Sendable {
         }
     }
 
-    /// `Application Support/PendingUploads`.
     static func defaultDirectory() -> URL? {
         try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
             .appendingPathComponent("PendingUploads", isDirectory: true)
     }
 
     private func url(for fileName: String) -> URL? {
-        // File names are generated here (`<uuid>.<ext>`); never follow a path out of the directory.
         guard let directory, !fileName.contains("/"), !fileName.hasPrefix(".") else { return nil }
         return directory.appendingPathComponent(fileName, isDirectory: false)
     }
 
-    /// Writes the photo to disk and queues it. Returns false when it couldn't be persisted.
     @discardableResult
     func enqueue(_ photo: PhotoUpload, kind: PendingUploadKind, targetID: UUID, venueID: UUID?, userID: UUID, now: Date) async -> Bool {
         let id = UUID()
@@ -62,7 +56,6 @@ nonisolated final class PendingUploadStore: Sendable {
         try await cache.pendingUploads(userID: userID)
     }
 
-    /// Rebuilds the upload from disk (dimensions are read back from the image), or nil when the file is gone/unreadable.
     func photo(for upload: PendingUpload) -> PhotoUpload? {
         guard let url = url(for: upload.fileName), let data = try? Data(contentsOf: url),
               let source = CGImageSourceCreateWithData(data as CFData, nil),
@@ -77,7 +70,6 @@ nonisolated final class PendingUploadStore: Sendable {
         try await cache.markUploadAttempt(id: upload.id, error: error, nextAttemptAt: nextAttemptAt)
     }
 
-    /// Removes the row and its file (after success, or when giving up).
     func remove(_ upload: PendingUpload) async {
         try? await cache.removeUpload(id: upload.id)
         deleteFiles([upload.fileName])
@@ -90,7 +82,6 @@ nonisolated final class PendingUploadStore: Sendable {
         }
     }
 
-    /// Deletes files no row points at (e.g. the app was killed between writing a file and queuing it).
     func removeOrphanFiles() async {
         guard let directory, let known = try? await cache.allPendingUploadFileNames() else { return }
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
